@@ -3,7 +3,6 @@
 # dependencies
 node_modules/
 .pnpm-store/
-*.manus-starter-[0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f]
 
 # Expo
 .expo/
@@ -68,4 +67,3 @@ Thumbs.db
 .vercel
 .env*
 *.bak
-manus2024*

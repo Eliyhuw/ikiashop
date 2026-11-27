@@ -1,4 +1,4 @@
-import { getApiBaseUrl } from "@/constants/oauth";
+import { getApiBaseUrl } from "@/constants/api";
 import { useEffect, useState } from "react";
 import { useWindowDimensions, View } from "react-native";
 import { ScreenContainer } from "@/components/screen-container";
