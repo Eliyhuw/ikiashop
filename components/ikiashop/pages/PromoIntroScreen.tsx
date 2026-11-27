@@ -4,7 +4,7 @@ import { AppFrame, Icon, Text } from "../shared";
 import { s } from "../shared";
 import type { Screen } from "../shared";
 
-const cowrieImage = require("../../../assets/promo/cowrie-hero.png");
+const cowrieImage = require("../../../assets/promo/cowrie-hero.jpg");
 
 const slides = [
   {
