@@ -1,5 +1,5 @@
-import { ActivityIndicator, Pressable, View } from "react-native";
-import { Text, ButtonText, Logo, BrandMark } from "../shared";
+import { ActivityIndicator, Image, Pressable, View } from "react-native";
+import { Text, ButtonText } from "../shared";
 import { C, s } from "../shared";
 
-export function SplashScreen({ onSkip }: { onSkip: () => void }) { return <View style={s.splash}><BrandMark /><Logo /><Text style={s.splashHeadline}>Le marché qui vous ressemble.</Text><Text style={s.splashSub}>Découvrez les articles de vendeurs indépendants près de chez vous.</Text><ActivityIndicator color={C.saffronDark} size="small" style={s.splashLoader} /><Pressable onPress={onSkip} style={({ pressed, hovered }) => [s.splashSkip, (pressed || hovered) && s.primaryHover]}><ButtonText style={s.splashSkipText}>Passer</ButtonText></Pressable></View>; }
+export function SplashScreen({ onSkip }: { onSkip: () => void }) { return <View style={s.splash}><Image source={require("../../../assets/images/logo2.png")} style={{ width: 220, height: 75, marginBottom: 8 }} resizeMode="contain" accessibilityLabel="Ikiashop" /><Text style={s.splashHeadline}>Le marché qui vous ressemble.</Text><Text style={s.splashSub}>Découvrez les articles de vendeurs indépendants près de chez vous.</Text><ActivityIndicator color={C.saffronDark} size="small" style={s.splashLoader} /><Pressable onPress={onSkip} style={({ pressed, hovered }) => [s.splashSkip, (pressed || hovered) && s.primaryHover]}><ButtonText style={s.splashSkipText}>Passer</ButtonText></Pressable></View>; }

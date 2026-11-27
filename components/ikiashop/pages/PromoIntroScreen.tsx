@@ -60,7 +60,7 @@ export function PromoIntroScreen({ navigate }: { navigate: (screen: Screen) => v
             <ImageBackground key={slide.title} source={cowrieImage} style={[s.promoImmersiveSlide, { width: pageWidth }]} resizeMode="cover">
               <View style={s.promoImmersiveWash} />
               <View style={s.promoImmersiveTop}>
-                <View style={s.promoImmersiveLogo}><Text style={s.promoImmersiveLogoText}>ikia</Text><Text style={s.promoImmersiveLogoAccent}>shop</Text></View>
+                
                 <Text style={s.promoImmersiveCounter}>{String(activeSlide + 1).padStart(2, "0")} / 03</Text>
               </View>
               <View style={s.promoImmersiveContent}>
