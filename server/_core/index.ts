@@ -11,9 +11,7 @@ import { clearLegacySessionCookie } from "./cookies";
 
 export const app = express();
 
-async function startServer() {
-  const server = createServer(app);
-
+function setupApp() {
   app.use(createCorsMiddleware());
   app.use(clearLegacySessionCookie());
 
@@ -34,7 +32,12 @@ async function startServer() {
       createContext,
     }),
   );
+}
 
+setupApp();
+
+async function startServer() {
+  const server = createServer(app);
   const port = parseInt(process.env.PORT || "3000");
   server.listen(port, () => {
     console.log("[api] server listening");
@@ -46,3 +49,5 @@ if (!process.env.VERCEL) {
     console.error("[api] server failed to start");
   });
 }
+
+export default app;
