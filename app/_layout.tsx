@@ -2,7 +2,7 @@ import "@/global.css";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { Stack } from "expo-router";
 import { StatusBar } from "expo-status-bar";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import "react-native-reanimated";
 import { Platform } from "react-native";
@@ -26,6 +26,15 @@ export const unstable_settings = {
 };
 
 export default function RootLayout() {
+  // Web : charge la police DM Sans (sans elle le navigateur affiche une police à empattements).
+  useEffect(() => {
+    if (Platform.OS !== "web" || typeof document === "undefined" || document.getElementById("dm-sans-font")) return;
+    const link = document.createElement("link");
+    link.id = "dm-sans-font"; link.rel = "stylesheet";
+    link.href = "https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700;800&display=swap";
+    document.head.appendChild(link);
+  }, []);
+
   const initialInsets = initialWindowMetrics?.insets ?? DEFAULT_WEB_INSETS;
   const initialFrame = initialWindowMetrics?.frame ?? DEFAULT_WEB_FRAME;
 

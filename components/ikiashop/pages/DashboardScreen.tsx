@@ -1,6 +1,31 @@
-import { Pressable, ScrollView, View } from "react-native";
-import { Text, ButtonText, Icon, PrimaryButton, GhostButton, SectionTitle, OrderCard, AppFrame, SellerNav, StatCard } from "../shared";
-import { C, s } from "../shared";
-import type { Screen, DemoOrder } from "../shared";
+import { ScrollView, View } from "react-native";
+import { AppFrame, OrderGroupCard, isActiveOrder, isToday } from "../shared";
+import type { OrderGroup, Screen } from "../shared";
+import { B } from "../shared/brand";
+import { Card, GoldButton, PageHeader, T } from "../shared/kit";
 
-export function DashboardScreen({ navigate, onLogout, sellerOrders }: { navigate: (screen: Screen) => void; onLogout: () => void; sellerOrders: DemoOrder[] }) { return <AppFrame bottomNav={<SellerNav active="dashboard" navigate={navigate} />}><ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={s.scrollContent}><View style={s.topBar}><View><Text style={s.eyebrow}>ESPACE VENDEUR</Text><Text style={s.welcomeTitle}>Bonjour, <Text style={s.heroAccent}>vendeur</Text></Text><Text style={s.pageSub}>Voici l’activité de votre boutique aujourd’hui.</Text></View><Pressable onPress={onLogout} style={({ pressed, hovered }) => [s.initialAvatar, (pressed || hovered) && s.primaryHover]}><ButtonText style={s.initialAvatarText}>A</ButtonText></Pressable></View><View style={s.statsRow}><StatCard label="Ventes aujourd’hui" value="0" suffix="DHS" trend="Données de la boutique" /><StatCard label="Commandes du jour" value={String(sellerOrders.length)} suffix="" trend="Commandes chargées" /></View><View style={s.demoNote}><Icon name="notifications-active" size={18} color={C.saffronDark} /><Text style={s.demoNoteText}>Notification vendeur : les nouvelles commandes apparaissent ici et dans « Commandes ». Paiement prévu : à la livraison.</Text></View><SectionTitle title="Commandes en cours" action="Voir tout →" onAction={() => navigate("orders")} />{sellerOrders.slice(0, 3).map((order) => <OrderCard key={order.id} order={order} onStatusPress={() => navigate("orders")} />)}<View style={s.quickCard}><Text style={s.sectionTitle}>Accès rapide</Text><PrimaryButton label="Ajouter un article" icon="add" onPress={() => navigate("add")} /><GhostButton label="Ajouter un projet" icon="auto-awesome" onPress={() => navigate("addProject")} /><GhostButton label="Gérer mes articles" icon="inventory-2" onPress={() => navigate("inventory")} /></View></ScrollView></AppFrame>; }
+export function DashboardScreen({ navigate, orders, sellerName, busy, onStatusChange, onAddArticle }: {
+  navigate: (screen: Screen) => void; onAddArticle: () => void; orders: OrderGroup[]; sellerName?: string; busy: boolean; onStatusChange: (code: string, status: string) => void;
+}) {
+  const today = orders.filter((order) => isToday(order.orderDate));
+  const sales = today.filter((order) => order.status !== "annulée").reduce((sum, order) => sum + order.total, 0);
+  const active = orders.filter(isActiveOrder);
+  return (
+    <AppFrame>
+      <ScrollView style={{ flex: 1, backgroundColor: B.bg }} contentContainerStyle={{ padding: 18, paddingBottom: 30 }} showsVerticalScrollIndicator={false}>
+        <PageHeader eyebrow="ESPACE VENDEUR" title={`Bonjour, ${sellerName || "vendeur"}`} subtitle="Voici l’activité de votre boutique aujourd’hui." />
+        <View style={{ flexDirection: "row", gap: 10, marginBottom: 12 }}>
+          <Card style={{ flex: 1, marginBottom: 0 }}><T style={{ fontSize: 13, fontWeight: "700" }}>Ventes aujourd’hui</T><T style={{ fontSize: 24, fontWeight: "800", marginTop: 4 }}>{sales.toLocaleString("fr-FR")} DHS</T><T style={{ fontSize: 12 }}>Hors commandes annulées</T></Card>
+          <Card style={{ flex: 1, marginBottom: 0 }}><T style={{ fontSize: 13, fontWeight: "700" }}>Commandes du jour</T><T style={{ fontSize: 24, fontWeight: "800", marginTop: 4 }}>{today.length}</T><T style={{ fontSize: 12 }}>{active.length} en cours au total</T></Card>
+        </View>
+        <GoldButton label="Ajouter un article" icon="add" onPress={onAddArticle} />
+        <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginTop: 20, marginBottom: 10 }}>
+          <T style={{ fontSize: 18, fontWeight: "800" }}>Commandes en cours ({active.length})</T>
+          <GoldButton label="Voir tout" small onPress={() => navigate("orders")} />
+        </View>
+        {active.length === 0 ? <T style={{ textAlign: "center", marginVertical: 20 }}>Aucune commande en cours.</T> : null}
+        {active.slice(0, 3).map((order) => <OrderGroupCard key={order.code} order={order} mode="seller" busy={busy} onStatusChange={onStatusChange} />)}
+      </ScrollView>
+    </AppFrame>
+  );
+}

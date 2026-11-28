@@ -67,3 +67,7 @@ Thumbs.db
 .vercel
 .env*
 *.bak
+
+# Documents internes (ne pas publier)
+LIVRAISON.md
+verification/

@@ -4,7 +4,7 @@ import { Image, Pressable, ScrollView, Text as NativeText, type TextProps, TextI
 import { C } from "./theme";
 import { money } from "./helpers";
 import { s } from "./styles";
-import type { DemoOrder, IconName, OrderStatus, Product, Screen, SellerTab } from "./types";
+import type { IconName, Product, Screen } from "./types";
 
 export function Text({ style, ...props }: TextProps) { return <NativeText {...props} style={[style, { fontFamily: "DM Sans", fontWeight: "400", color: "#000000" }]} />; }
 
@@ -42,16 +42,12 @@ export function SectionTitle({ title, action, onAction }: { title: string; actio
 
 export function StatusBadge({ status }: { status: string }) { return <View style={s.statusBadge}><ButtonText style={s.statusText}>{status}</ButtonText></View>; }
 
-export function OrderCard({ order, onStatusPress }: { order: DemoOrder; onStatusPress: () => void }) { return <View style={s.orderCard}><View style={s.orderTopRow}><View><Text style={s.orderTitle}>#{order.id}</Text><Text style={s.orderMeta}>{order.customer} · {order.time}</Text></View><Pressable onPress={onStatusPress} style={({ pressed, hovered }) => [s.statusButton, (pressed || hovered) && s.primaryHover]}><StatusBadge status={order.status} /></Pressable></View><Text style={s.orderMeta}>{order.items} · {money(order.total)} · {order.location}</Text><Text style={s.orderMeta}>Paiement : à la livraison</Text></View>; }
 
 export function ScreenHeader({ title, eyebrow, onBack, action }: { title: string; eyebrow?: string; onBack?: () => void; action?: React.ReactNode }) { return <View style={s.screenHeader}>{onBack ? <BackButton onPress={onBack} /> : null}<View style={s.headerTitleGroup}>{eyebrow ? <Text style={s.eyebrow}>{eyebrow}</Text> : null}<Text style={s.screenTitle}>{title}</Text></View>{action ?? <View style={s.headerSpacer} />}</View>; }
 
-export function BottomNav({ items, active, onChange }: { items: { key: string; label: string; icon: IconName }[]; active: string; onChange: (key: string) => void }) { return <View style={s.bottomNav}>{items.map((item) => { const selected = active === item.key; return <Pressable key={item.key} onPress={() => onChange(item.key)} style={({ pressed, hovered }) => [s.navItem, (selected || pressed || hovered) && s.primaryHover]} accessibilityRole="button"><ButtonIcon name={item.icon} size={20} /><ButtonText style={[s.navLabel, selected && s.navLabelSelected]}>{item.label}</ButtonText></Pressable>; })}</View>; }
 
 export function AppFrame({ children, bottomNav }: { children: React.ReactNode; bottomNav?: React.ReactNode }) { return <View style={s.appFrame}><View style={s.appContent}>{children}</View>{bottomNav}</View>; }
 
 export function MarketplaceProductCard({ product, onPress }: { product: Product; onPress: () => void }) { return <Pressable onPress={onPress} style={({ pressed }) => [s.marketProductCard, pressed && s.pressed]}><View style={[s.marketProductThumb, { backgroundColor: product.color }]}><ProductImage product={product} style={s.marketProductImage} /><View style={s.stockDot}><Text style={s.stockDotText}>{product.stock} en stock</Text></View></View><View style={s.marketProductBody}><Text style={s.marketProductName} numberOfLines={2}>{product.name}</Text><View style={s.sellerBadge}><Text style={s.sellerBadgeText} numberOfLines={1}>{product.sellerName}</Text></View><Text style={s.marketProductPrice} numberOfLines={1}>{money(product.price)}</Text></View></Pressable>; }
 
-export function SellerNav({ active, navigate }: { active: SellerTab; navigate: (screen: Screen) => void }) { const items: { key: SellerTab; label: string; icon: IconName; screen: Screen }[] = [{ key: "dashboard", label: "Accueil", icon: "home", screen: "dashboard" }, { key: "orders", label: "Commandes", icon: "receipt-long", screen: "orders" }, { key: "add", label: "Ajouter", icon: "add-circle-outline", screen: "add" }, { key: "inventory", label: "Articles", icon: "inventory-2", screen: "inventory" }]; return <BottomNav items={items} active={active} onChange={(key) => navigate(items.find((item) => item.key === key)?.screen ?? "dashboard")} />; }
 
-export function StatCard({ label, value, suffix, trend }: { label: string; value: string; suffix: string; trend: string }) { return <View style={s.statCard}><Text style={s.statLabel}>{label}</Text><View style={s.statValueRow}><Text style={s.statValue}>{value}</Text><Text style={s.statSuffix}>{suffix}</Text></View><Text style={s.statTrend}>{trend}</Text></View>; }

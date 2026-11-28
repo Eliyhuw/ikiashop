@@ -3,6 +3,7 @@ import { httpBatchLink } from "@trpc/client";
 import superjson from "superjson";
 import type { AppRouter } from "@/server/routers";
 import { getApiBaseUrl } from "@/constants/api";
+import { getToken } from "@/lib/session";
 
 export const trpc = createTRPCReact<AppRouter>();
 
@@ -12,12 +13,10 @@ export function createTRPCClient() {
       httpBatchLink({
         url: `${getApiBaseUrl()}/api/trpc`,
         transformer: superjson,
-        // Cookie de session du marketplace envoyé avec chaque requête
-        fetch(url, options) {
-          return fetch(url, {
-            ...options,
-            credentials: "include",
-          });
+        // Session = jeton signé dans l'en-tête Authorization (pas de cookie : l'app et l'API sont sur des domaines différents).
+        headers() {
+          const token = getToken();
+          return token ? { Authorization: `Bearer ${token}` } : {};
         },
       }),
     ],

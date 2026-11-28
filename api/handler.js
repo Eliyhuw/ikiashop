@@ -104,7 +104,7 @@ var require_main = __commonJS({
     var fs2 = require("fs");
     var path = require("path");
     var os = require("os");
-    var crypto4 = require("crypto");
+    var crypto5 = require("crypto");
     var packageJson = require_package();
     var version2 = packageJson.version;
     var LINE = /(?:^|^)\s*(?:export\s+)?([\w.-]+)(?:\s*=\s*?|:\s+?)(\s*'(?:\\'|[^'])*'|\s*"(?:\\"|[^"])*"|\s*`(?:\\`|[^`])*`|[^#\r\n]+)?\s*(?:#.*)?(?:$|$)/mg;
@@ -323,7 +323,7 @@ var require_main = __commonJS({
       const authTag = ciphertext.subarray(-16);
       ciphertext = ciphertext.subarray(12, -16);
       try {
-        const aesgcm = crypto4.createDecipheriv("aes-256-gcm", key, nonce);
+        const aesgcm = crypto5.createDecipheriv("aes-256-gcm", key, nonce);
         aesgcm.setAuthTag(authTag);
         return `${aesgcm.update(ciphertext)}${aesgcm.final()}`;
       } catch (error46) {
@@ -19850,14 +19850,14 @@ var require_etag = __commonJS({
   "node_modules/etag/index.js"(exports2, module2) {
     "use strict";
     module2.exports = etag;
-    var crypto4 = require("crypto");
+    var crypto5 = require("crypto");
     var Stats = require("fs").Stats;
     var toString = Object.prototype.toString;
     function entitytag(entity) {
       if (entity.length === 0) {
         return '"0-2jmj7l5rSw0yVb/vlWAYkK/YBwk"';
       }
-      var hash3 = crypto4.createHash("sha1").update(entity, "utf8").digest("base64").substring(0, 27);
+      var hash3 = crypto5.createHash("sha1").update(entity, "utf8").digest("base64").substring(0, 27);
       var len = typeof entity === "string" ? Buffer.byteLength(entity, "utf8") : entity.length;
       return '"' + len.toString(16) + "-" + hash3 + '"';
     }
@@ -31371,11 +31371,11 @@ var require_request = __commonJS({
 // node_modules/cookie-signature/index.js
 var require_cookie_signature = __commonJS({
   "node_modules/cookie-signature/index.js"(exports2) {
-    var crypto4 = require("crypto");
+    var crypto5 = require("crypto");
     exports2.sign = function(val, secret) {
       if ("string" !== typeof val) throw new TypeError("Cookie value must be provided as a string.");
       if (null == secret) throw new TypeError("Secret key must be provided.");
-      return val + "." + crypto4.createHmac("sha256", secret).update(val).digest("base64").replace(/\=+$/, "");
+      return val + "." + crypto5.createHmac("sha256", secret).update(val).digest("base64").replace(/\=+$/, "");
     };
     exports2.unsign = function(val, secret) {
       if ("string" !== typeof val) throw new TypeError("Signed cookie string must be provided.");
@@ -31384,7 +31384,7 @@ var require_cookie_signature = __commonJS({
       return sha1(mac3) == sha1(val) ? str : false;
     };
     function sha1(str) {
-      return crypto4.createHash("sha1").update(str).digest("hex");
+      return crypto5.createHash("sha1").update(str).digest("hex");
     }
   }
 });
@@ -44564,9 +44564,9 @@ var require_client = __commonJS({
 var require_auth_41 = __commonJS({
   "node_modules/mysql2/lib/auth_41.js"(exports2) {
     "use strict";
-    var crypto4 = require("crypto");
+    var crypto5 = require("crypto");
     function sha1(msg, msg1, msg2) {
-      const hash3 = crypto4.createHash("sha1");
+      const hash3 = crypto5.createHash("sha1");
       hash3.update(msg);
       if (msg1) {
         hash3.update(msg1);
@@ -46315,7 +46315,7 @@ var require_sha256_password = __commonJS({
   "node_modules/mysql2/lib/auth_plugins/sha256_password.js"(exports2, module2) {
     "use strict";
     var PLUGIN_NAME = "sha256_password";
-    var crypto4 = require("crypto");
+    var crypto5 = require("crypto");
     var { xorRotating } = require_auth_41();
     var Tls = require("tls");
     var REQUEST_SERVER_KEY_PACKET = Buffer.from([1]);
@@ -46324,7 +46324,7 @@ var require_sha256_password = __commonJS({
     var STATE_FINAL = -1;
     function encrypt(password, scramble, key) {
       const stage1 = xorRotating(Buffer.from(`${password}\0`, "utf8"), scramble);
-      return crypto4.publicEncrypt(key, stage1);
+      return crypto5.publicEncrypt(key, stage1);
     }
     module2.exports = (pluginOptions = {}) => ({ connection }) => {
       let state = 0;
@@ -46370,7 +46370,7 @@ var require_caching_sha2_password = __commonJS({
   "node_modules/mysql2/lib/auth_plugins/caching_sha2_password.js"(exports2, module2) {
     "use strict";
     var PLUGIN_NAME = "caching_sha2_password";
-    var crypto4 = require("crypto");
+    var crypto5 = require("crypto");
     var { xor: xor2, xorRotating } = require_auth_41();
     var REQUEST_SERVER_KEY_PACKET = Buffer.from([2]);
     var FAST_AUTH_SUCCESS_PACKET = Buffer.from([3]);
@@ -46380,7 +46380,7 @@ var require_caching_sha2_password = __commonJS({
     var STATE_WAIT_SERVER_KEY = 2;
     var STATE_FINAL = -1;
     function sha256(msg) {
-      const hash3 = crypto4.createHash("sha256");
+      const hash3 = crypto5.createHash("sha256");
       hash3.update(msg);
       return hash3.digest();
     }
@@ -46395,10 +46395,10 @@ var require_caching_sha2_password = __commonJS({
     }
     function encrypt(password, scramble, key) {
       const stage1 = xorRotating(Buffer.from(`${password}\0`, "utf8"), scramble);
-      return crypto4.publicEncrypt(
+      return crypto5.publicEncrypt(
         {
           key,
-          padding: crypto4.constants.RSA_PKCS1_OAEP_PADDING
+          padding: crypto5.constants.RSA_PKCS1_OAEP_PADDING
         },
         stage1
       );
@@ -54915,7 +54915,7 @@ var router = t.router;
 var publicProcedure = t.procedure;
 
 // server/marketplace-router.ts
-var import_node_crypto2 = __toESM(require("node:crypto"));
+var import_node_crypto3 = __toESM(require("node:crypto"));
 
 // node_modules/zod/v4/classic/external.js
 var external_exports = {};
@@ -68450,8 +68450,64 @@ var ENV = {
   isProduction: process.env.NODE_ENV === "production"
 };
 
-// server/legacy-db.ts
+// server/cloudinary.ts
 var import_node_crypto = __toESM(require("node:crypto"));
+var ALLOWED = {
+  "image/jpeg": "jpg",
+  "image/png": "png",
+  "image/webp": "webp"
+};
+var UPLOAD_MIMES = Object.keys(ALLOWED);
+var MAX_IMAGE_BYTES = 3 * 1024 * 1024;
+function cfg() {
+  const cloud = process.env.CLOUDINARY_CLOUD_NAME?.trim();
+  const key = process.env.CLOUDINARY_API_KEY?.trim();
+  const secret = process.env.CLOUDINARY_API_SECRET?.trim();
+  return cloud && key && secret ? { cloud, key, secret } : null;
+}
+var CLOUDINARY_NAME = /^[A-Za-z0-9_-]+_[0-9a-f]{8}\.(jpe?g|png|gif|webp)$/i;
+function cloudinaryUrlFor(filename) {
+  const c = cfg();
+  if (!c || !CLOUDINARY_NAME.test(filename)) return null;
+  return `https://res.cloudinary.com/${encodeURIComponent(c.cloud)}/image/upload/ikia/${filename}`;
+}
+function matchesMime(buf, mime) {
+  if (mime === "image/jpeg") return buf.length > 3 && buf[0] === 255 && buf[1] === 216 && buf[2] === 255;
+  if (mime === "image/png") return buf.length > 8 && buf.subarray(0, 8).equals(Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]));
+  return buf.length > 12 && buf.subarray(0, 4).toString("ascii") === "RIFF" && buf.subarray(8, 12).toString("ascii") === "WEBP";
+}
+async function uploadImage(opts) {
+  const c = cfg();
+  if (!c) throw new Error("CLOUDINARY_NOT_CONFIGURED");
+  const buf = Buffer.from(opts.base64, "base64");
+  if (buf.length === 0 || buf.length > MAX_IMAGE_BYTES) throw new Error("IMAGE_SIZE");
+  if (!matchesMime(buf, opts.mime)) throw new Error("IMAGE_TYPE");
+  const base = opts.prefix.replace(/[^A-Za-z0-9_-]+/g, "-").slice(0, 40) || "img";
+  const filename = `${base}_${import_node_crypto.default.randomBytes(4).toString("hex")}.${ALLOWED[opts.mime]}`;
+  const publicId = `ikia/${filename.replace(/\.[^.]+$/, "")}`;
+  const params = { overwrite: "true", public_id: publicId, timestamp: String(Math.floor(Date.now() / 1e3)) };
+  const toSign = Object.keys(params).sort().map((k) => `${k}=${params[k]}`).join("&");
+  const signature = import_node_crypto.default.createHash("sha1").update(toSign + c.secret).digest("hex");
+  const form = new FormData();
+  for (const [k, v] of Object.entries(params)) form.append(k, v);
+  form.append("api_key", c.key);
+  form.append("signature", signature);
+  form.append("file", `data:${opts.mime};base64,${opts.base64}`);
+  const res = await fetch(`https://api.cloudinary.com/v1_1/${encodeURIComponent(c.cloud)}/image/upload`, {
+    method: "POST",
+    body: form,
+    signal: AbortSignal.timeout(4e4)
+  });
+  const json2 = await res.json().catch(() => null);
+  if (!res.ok || !json2?.public_id) {
+    console.error("[cloudinary] upload failed", res.status, json2?.error?.message ?? "");
+    throw new Error("CLOUDINARY_UPLOAD_FAILED");
+  }
+  return { filename, url: json2.secure_url ?? cloudinaryUrlFor(filename) ?? "" };
+}
+
+// server/legacy-db.ts
+var import_node_crypto2 = __toESM(require("node:crypto"));
 var import_node_fs = __toESM(require("node:fs"));
 var import_promise = __toESM(require_promise());
 
@@ -70200,7 +70256,7 @@ function addAssetUrls(row) {
     imageUrl: assetUrl(row.image1, env("LEGACY_PRODUCT_ASSET_BASE_URL") || env("LEGACY_ASSET_BASE_URL")),
     image2Url: assetUrl(row.image2, env("LEGACY_PRODUCT_ASSET_BASE_URL") || env("LEGACY_ASSET_BASE_URL")),
     image3Url: assetUrl(row.image3, env("LEGACY_PRODUCT_ASSET_BASE_URL") || env("LEGACY_ASSET_BASE_URL")),
-    logoUrl: assetUrl(row.image, env("LEGACY_STORE_ASSET_BASE_URL"))
+    logoUrl: typeof row.image === "string" && cloudinaryUrlFor(row.image.trim()) || assetUrl(row.image, env("LEGACY_STORE_ASSET_BASE_URL"))
   };
 }
 function getPool() {
@@ -70213,7 +70269,7 @@ function getPool() {
     throw new Error("Base legacy non configur\xE9e : DB_HOST_IKIA, DB_USER_IKIA et DB_NAME_IKIA sont requis");
   }
   const caPath = env("DB_SSL_CA_IKIA");
-  const ssl = caPath && import_node_fs.default.existsSync(caPath) ? { ca: import_node_fs.default.readFileSync(caPath), rejectUnauthorized: false } : { rejectUnauthorized: false };
+  const ssl = caPath && import_node_fs.default.existsSync(caPath) ? { ca: import_node_fs.default.readFileSync(caPath), rejectUnauthorized: true } : { rejectUnauthorized: false };
   pool = import_promise.default.createPool({
     host,
     port: Number(env("DB_PORT_IKIA") ?? 3306),
@@ -70261,13 +70317,14 @@ async function listSellerCategories(sellerId) {
 }
 async function listSellers() {
   const rows = await query(
-    `SELECT a.id, TRIM(COALESCE(b.namestore, a.namestore)) AS name,
-            TRIM(COALESCE(b.phone, a.phone)) AS phone,
+    `SELECT b.id, TRIM(b.namestore) AS name,
+            TRIM(b.phone) AS phone,
             b.phone1, b.adresse AS address, b.fraislivraison AS deliveryFee,
             b.telegram_chat_id AS telegramChatId,
-            a.image, a.detail
-       FROM admin a
-       LEFT JOIN table_admin_boutique b ON b.id = a.id
+            COALESCE(NULLIF(TRIM(b.previewbtq), ''), NULLIF(TRIM(a.image), '')) AS image,
+            COALESCE(NULLIF(TRIM(b.description), ''), NULLIF(TRIM(a.detail), '')) AS detail
+       FROM table_admin_boutique b
+       LEFT JOIN admin a ON a.id = b.id AND LOWER(TRIM(a.namestore)) = LOWER(TRIM(b.namestore))
       ORDER BY name`
   );
   return rows.map(addAssetUrls);
@@ -70319,18 +70376,10 @@ async function getProduct(id) {
   const rows = await query(`${productSelect} WHERE p.id = ? LIMIT 1`, [id]);
   return rows[0] ? addAssetUrls(rows[0]) : null;
 }
-async function findByLogin(table, login) {
-  const field = table === "users" ? "contactno" : "phone";
-  const rows = await query(
-    table === "users" ? `SELECT id, name, contactno AS phone, password, shippingAddress, shippingCity, shippingState, shippingpincode FROM users WHERE contactno = ? LIMIT 1` : `SELECT id, username, namestore AS name, phone, phone1, password, adresse AS address, fraislivraison AS deliveryFee, telegram_chat_id AS telegramChatId FROM table_admin_boutique WHERE ${field} = ? OR phone1 = ? OR username = ? LIMIT 1`,
-    table === "users" ? [login] : [login, login, login]
-  );
-  return rows[0] ?? null;
-}
 function safeEqual(left, right) {
   const a = Buffer.from(left);
   const b = Buffer.from(right);
-  return a.length === b.length && import_node_crypto.default.timingSafeEqual(a, b);
+  return a.length === b.length && import_node_crypto2.default.timingSafeEqual(a, b);
 }
 async function verifyPassword(password, stored) {
   if (!stored) return false;
@@ -70338,86 +70387,501 @@ async function verifyPassword(password, stored) {
     return bcryptjs_default.compare(password, stored.replace(/^\$2y\$/, "$2b$"));
   }
   const hashes = [
-    import_node_crypto.default.createHash("md5").update(password).digest("hex"),
-    import_node_crypto.default.createHash("sha1").update(password).digest("hex"),
-    import_node_crypto.default.createHash("sha256").update(password).digest("hex")
+    import_node_crypto2.default.createHash("md5").update(password).digest("hex"),
+    import_node_crypto2.default.createHash("sha1").update(password).digest("hex"),
+    import_node_crypto2.default.createHash("sha256").update(password).digest("hex")
   ];
   return safeEqual(password, stored) || hashes.some((hash3) => safeEqual(hash3, stored.toLowerCase()));
 }
-async function loginLegacy(role, login, password) {
-  const row = await findByLogin(role === "customer" ? "users" : "table_admin_boutique", login);
-  if (!row || typeof row.password !== "string" || !await verifyPassword(password, row.password)) return null;
-  const { password: _password, ...safeRow } = row;
-  return { role, ...safeRow };
+async function hashPassword(password) {
+  return (await bcryptjs_default.hash(password, 10)).replace(/^\$2[ab]\$/, "$2y$");
 }
-async function createCashOnDeliveryOrder(input) {
-  if (!input.items.length) throw new Error("Le panier est vide");
-  const connection = await getPool().getConnection();
-  const code = `CMD-${(/* @__PURE__ */ new Date()).getFullYear()}-${Math.floor(1e4 + Math.random() * 9e4)}`;
-  try {
-    await connection.beginTransaction();
-    for (const item of input.items) {
-      const [result] = await connection.execute(
-        `INSERT INTO orders (userId, adminId, productId, quantity, codeOrdre, paymentMethod, orderStatus)
-         SELECT ?, p.adminid, CAST(p.id AS CHAR), ?, ?, 'livraison', 'en attente'
-           FROM products p WHERE p.id = ? AND p.adminid = ? AND p.qty >= ?`,
-        [input.userId, item.quantity, code, item.productId, item.sellerId, item.quantity]
-      );
-      if (!result.affectedRows) throw new Error(`Produit indisponible: ${item.productId}`);
-      await connection.execute(`UPDATE products SET qty = qty - ? WHERE id = ? AND qty >= ?`, [item.quantity, item.productId, item.quantity]);
+var COUNTRY_CODE = (env("LEGACY_DEFAULT_COUNTRY_CODE") ?? "212").replace(/\D/g, "");
+var NATIONAL_LENGTH = 9;
+function normalizePhone(value) {
+  let compact = value.trim().replace(/[^\d+]/g, "");
+  if (compact.startsWith("00")) compact = `+${compact.slice(2)}`;
+  let international = compact.startsWith("+");
+  let digits = compact.replace(/\D/g, "");
+  if (!digits) return "";
+  if (!international) {
+    if (digits.startsWith(COUNTRY_CODE) && digits.length === COUNTRY_CODE.length + NATIONAL_LENGTH) {
+      international = true;
+    } else if (digits.startsWith("0") && digits.length === NATIONAL_LENGTH + 1) {
+      digits = COUNTRY_CODE + digits.slice(1);
+      international = true;
+    } else if (digits.length === NATIONAL_LENGTH) {
+      digits = COUNTRY_CODE + digits;
+      international = true;
     }
-    await connection.commit();
-    return { code, paymentMethod: "livraison" };
-  } catch (error46) {
-    await connection.rollback();
-    throw error46;
+  }
+  if (international && digits.startsWith(`${COUNTRY_CODE}0`)) digits = COUNTRY_CODE + digits.slice(COUNTRY_CODE.length + 1);
+  return international ? `+${digits}` : digits;
+}
+function phoneVariants(normalized) {
+  const list = /* @__PURE__ */ new Set([normalized]);
+  if (normalized.startsWith(`+${COUNTRY_CODE}`)) {
+    const national = normalized.slice(COUNTRY_CODE.length + 1);
+    [`0${national}`, `${COUNTRY_CODE}${national}`, `00${COUNTRY_CODE}${national}`, national].forEach((v) => list.add(v));
+  }
+  return [...list];
+}
+function phoneCondition(column, phone) {
+  const normalized = normalizePhone(phone);
+  if (normalized.replace(/\D/g, "").length < 6) return { sql: "0 = 1", params: [] };
+  return { sql: `REGEXP_REPLACE(${column}, '[^0-9+]', '') IN (?)`, params: [phoneVariants(normalized)] };
+}
+var PASSWORD_ALPHABET = "abcdefghjkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+function generatePassword(length = 8) {
+  return Array.from({ length }, () => PASSWORD_ALPHABET[import_node_crypto2.default.randomInt(PASSWORD_ALPHABET.length)]).join("");
+}
+var OrderError = class extends Error {
+  constructor(code, message) {
+    super(message);
+    this.code = code;
+  }
+};
+var customerColumns = `id, name, email, contactno AS phone, shippingAddress AS address, shippingCity AS city`;
+async function getCustomer(id) {
+  const rows = await query(`SELECT ${customerColumns} FROM users WHERE id = ? LIMIT 1`, [id]);
+  return rows[0] ?? null;
+}
+async function loginCustomer(login, password) {
+  const phone = phoneCondition("contactno", login);
+  const rows = await query(
+    `SELECT ${customerColumns}, password FROM users WHERE ${phone.sql} OR email = ? ORDER BY id LIMIT 10`,
+    [...phone.params, login]
+  );
+  for (const row of rows) {
+    if (typeof row.password === "string" && await verifyPassword(password, row.password)) {
+      const { password: _password, ...safeRow } = row;
+      return { role: "customer", ...safeRow };
+    }
+  }
+  return null;
+}
+async function emailTaken(email3, exceptId) {
+  const rows = await query(`SELECT id FROM users WHERE email = ? ${exceptId ? "AND id <> ?" : ""} LIMIT 1`, exceptId ? [email3, exceptId] : [email3]);
+  return rows.length > 0;
+}
+async function phoneTaken(phone, exceptId) {
+  const cond = phoneCondition("contactno", phone);
+  const rows = await query(`SELECT id FROM users WHERE (${cond.sql}) ${exceptId ? "AND id <> ?" : ""} LIMIT 1`, exceptId ? [...cond.params, exceptId] : cond.params);
+  return rows.length > 0;
+}
+async function changeCustomerPassword(userId, currentPassword, newPassword) {
+  const rows = await query(`SELECT password FROM users WHERE id = ? LIMIT 1`, [userId]);
+  const stored = rows[0]?.password;
+  if (typeof stored !== "string" || !await verifyPassword(currentPassword, stored)) return false;
+  await getPool().execute(`UPDATE users SET password = ?, updationDate = NOW() WHERE id = ?`, [await hashPassword(newPassword), userId]);
+  return true;
+}
+async function registerCustomer(input) {
+  const phone = normalizePhone(input.phone);
+  if (await phoneTaken(phone)) throw new OrderError("ACCOUNT_EXISTS", "Un compte existe d\xE9j\xE0 avec ce num\xE9ro. Connectez-vous.");
+  const connection = await getPool().getConnection();
+  try {
+    const email3 = input.email?.trim() ? input.email.trim().slice(0, 255) : await uniqueEmailFor(connection, input.name, phone);
+    if (input.email?.trim() && await emailTaken(email3)) throw new OrderError("ACCOUNT_EXISTS", "Cet identifiant (email ou nom) est d\xE9j\xE0 utilis\xE9.");
+    const [created] = await connection.execute(
+      `INSERT INTO users (name, email, contactno, password, shippingAddress, updationDate) VALUES (?, ?, ?, ?, ?, NOW())`,
+      [input.name, email3, phone, await hashPassword(input.password), input.address ?? null]
+    );
+    return getCustomer(created.insertId);
   } finally {
     connection.release();
   }
 }
-async function listCustomerOrders(userId) {
-  return query(
-    `SELECT o.codeOrdre AS code, o.orderDate, o.paymentMethod, o.orderStatus,
-            SUM(o.quantity * COALESCE(p.productPrice, 0)) AS total,
-            COUNT(*) AS lineCount
-       FROM orders o LEFT JOIN products p ON p.id = CAST(o.productId AS UNSIGNED)
-      WHERE o.userId = ? GROUP BY o.codeOrdre, o.orderDate, o.paymentMethod, o.orderStatus
-      ORDER BY o.orderDate DESC`,
+async function updateCustomer(userId, data) {
+  if (!await getCustomer(userId)) throw new OrderError("INVALID", "Compte client introuvable");
+  const phone = normalizePhone(data.phone);
+  if (await phoneTaken(phone, userId)) throw new OrderError("ACCOUNT_EXISTS", "Ce num\xE9ro est d\xE9j\xE0 utilis\xE9 par un autre compte.");
+  const email3 = data.email?.trim() ? data.email.trim().slice(0, 255) : null;
+  if (email3 && await emailTaken(email3, userId)) throw new OrderError("ACCOUNT_EXISTS", "Cet identifiant (email ou nom) est d\xE9j\xE0 utilis\xE9.");
+  await getPool().execute(
+    `UPDATE users SET name = ?, email = COALESCE(?, email), contactno = ?, shippingAddress = ?, shippingCity = ?, updationDate = NOW() WHERE id = ?`,
+    [data.name, email3, phone, data.address ?? null, data.city ?? null, userId]
+  );
+  return getCustomer(userId);
+}
+async function deleteCustomer(userId, password) {
+  const rows = await query(`SELECT password FROM users WHERE id = ? LIMIT 1`, [userId]);
+  const stored = rows[0]?.password;
+  if (typeof stored !== "string" || !await verifyPassword(password, stored)) return false;
+  const active = await query(
+    `SELECT COUNT(*) AS c FROM orders WHERE userId = ? AND (orderStatus IS NULL OR orderStatus NOT IN ('livr\xE9e', 'annul\xE9e'))`,
     [userId]
   );
-}
-async function listSellerOrders(sellerId) {
-  return query(
-    `SELECT o.id, o.codeOrdre AS code, o.orderDate, o.paymentMethod, o.orderStatus,
-            o.userId, u.name AS customerName, u.contactno AS customerPhone,
-            p.productName AS productName, o.quantity, p.productPrice AS unitPrice
-       FROM orders o
-       LEFT JOIN users u ON u.id = o.userId
-       LEFT JOIN products p ON p.id = CAST(o.productId AS UNSIGNED)
-      WHERE o.adminId = ? ORDER BY o.orderDate DESC`,
-    [sellerId]
-  );
-}
-async function updateOrderStatus(orderId, sellerId, status) {
-  const allowed = /* @__PURE__ */ new Set(["en attente", "confirm\xE9e", "en pr\xE9paration", "pr\xEAte", "livr\xE9e", "annul\xE9e"]);
-  if (!allowed.has(status)) throw new Error("Statut de commande invalide");
+  if (Number(active[0]?.c) > 0) throw new OrderError("INVALID", "Vous avez des commandes en cours : annulez-les ou attendez leur livraison avant de supprimer votre compte.");
   const connection = await getPool().getConnection();
   try {
     await connection.beginTransaction();
-    const [result] = await connection.execute(
-      `UPDATE orders SET orderStatus = ? WHERE id = ? AND adminId = ?`,
-      [status, orderId, sellerId]
-    );
-    if (!result.affectedRows) throw new Error("Commande introuvable");
-    await connection.execute(`INSERT INTO ordertrackhistory (orderId, status, remark) VALUES (?, ?, ?)`, [orderId, status, "Mise \xE0 jour depuis Ikiashop"]);
+    await connection.execute(`DELETE FROM wishlist WHERE userId = ?`, [userId]);
+    await connection.execute(`DELETE FROM users WHERE id = ?`, [userId]);
     await connection.commit();
-    return { success: true, status };
+    return true;
   } catch (error46) {
     await connection.rollback();
     throw error46;
   } finally {
     connection.release();
   }
+}
+async function resetCustomerPasswordBySeller(sellerId, code) {
+  const rows = await query(
+    `SELECT u.id, u.name, u.contactno AS phone FROM orders o JOIN users u ON u.id = o.userId WHERE o.codeOrdre = ? AND o.adminId = ? LIMIT 1`,
+    [code, sellerId]
+  );
+  const user = rows[0];
+  if (!user) throw new OrderError("INVALID", "Commande ou client introuvable (compte peut-\xEAtre supprim\xE9).");
+  const password = generatePassword();
+  await getPool().execute(`UPDATE users SET password = ?, updationDate = NOW() WHERE id = ?`, [await hashPassword(password), user.id]);
+  return { customerName: String(user.name), login: String(user.phone), password };
+}
+async function loginSeller(login, password) {
+  const phone = phoneCondition("phone", login);
+  const admins = await query(
+    `SELECT id, username, namestore AS name, phone, detail, image, password FROM admin WHERE username = ? OR ${phone.sql} ORDER BY id LIMIT 10`,
+    [login, ...phone.params]
+  );
+  const boutiqueFilter = phoneCondition("phone", login);
+  const boutiqueFilter1 = phoneCondition("phone1", login);
+  const boutiques = await query(
+    `SELECT id, id AS shopId, idadmin AS adminId, username, namestore AS name, phone, description AS detail, password
+       FROM table_admin_boutique WHERE username = ? OR ${boutiqueFilter.sql} OR ${boutiqueFilter1.sql} ORDER BY id LIMIT 10`,
+    [login, ...boutiqueFilter.params, ...boutiqueFilter1.params]
+  );
+  for (const row of [...admins, ...boutiques]) {
+    if (typeof row.password === "string" && await verifyPassword(password, row.password)) {
+      const { password: _password, ...safeRow } = row;
+      return { role: "seller", ...safeRow };
+    }
+  }
+  return null;
+}
+async function uniqueEmailFor(connection, name, phone) {
+  const candidates = [name, `${name} ${phone.slice(-4)}`];
+  for (let i = 2; i < 50; i++) candidates.push(`${name} ${phone.slice(-4)}-${i}`);
+  for (const candidate of candidates) {
+    const [rows] = await connection.query(`SELECT id FROM users WHERE email = ? LIMIT 1`, [candidate.slice(0, 255)]);
+    if (!rows.length) return candidate.slice(0, 255);
+  }
+  return `${phone}@guest.ikiashop.invalid`;
+}
+var priceColumnCheck = null;
+function hasPriceColumn() {
+  priceColumnCheck ??= query(
+    `SELECT COUNT(*) AS c FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'orders' AND COLUMN_NAME = 'unitPrice'`
+  ).then((rows) => Number(rows[0]?.c) > 0).catch(() => {
+    priceColumnCheck = null;
+    return false;
+  });
+  return priceColumnCheck;
+}
+var ORDER_STATUSES = ["en attente", "confirm\xE9e", "en pr\xE9paration", "pr\xEAte", "livr\xE9e", "annul\xE9e"];
+var NEXT_STATUSES = {
+  "en attente": ["confirm\xE9e", "annul\xE9e"],
+  "confirm\xE9e": ["en pr\xE9paration", "annul\xE9e"],
+  "en pr\xE9paration": ["pr\xEAte", "annul\xE9e"],
+  "pr\xEAte": ["livr\xE9e", "annul\xE9e"],
+  "livr\xE9e": [],
+  "annul\xE9e": []
+};
+async function newOrderCode(connection) {
+  for (let attempt = 0; attempt < 10; attempt++) {
+    const code = `CMD-${(/* @__PURE__ */ new Date()).getFullYear()}-${import_node_crypto2.default.randomInt(1e5, 1e6)}`;
+    const [rows] = await connection.query(`SELECT id FROM orders WHERE codeOrdre = ? LIMIT 1`, [code]);
+    if (!rows.length) return code;
+  }
+  throw new OrderError("INVALID", "Impossible de g\xE9n\xE9rer un code de commande, r\xE9essayez.");
+}
+async function placeOrder(input) {
+  if (!input.items.length) throw new OrderError("INVALID", "Le panier est vide");
+  const phone = normalizePhone(input.phone);
+  const merged = /* @__PURE__ */ new Map();
+  for (const item of input.items) {
+    const known = merged.get(item.productId);
+    if (known && known.sellerId !== item.sellerId) throw new OrderError("INVALID", "Panier incoh\xE9rent");
+    merged.set(item.productId, known ? { ...known, quantity: known.quantity + item.quantity } : { ...item });
+  }
+  const items = [...merged.values()].sort((a, b) => a.productId - b.productId);
+  const withPrice = await hasPriceColumn();
+  const connection = await getPool().getConnection();
+  let credentials = null;
+  try {
+    await connection.beginTransaction();
+    const code = await newOrderCode(connection);
+    let userId = input.userId;
+    let userRow;
+    if (userId) {
+      const [rows] = await connection.query(`SELECT ${customerColumns} FROM users WHERE id = ? LIMIT 1`, [userId]);
+      userRow = rows[0];
+      if (!userRow) throw new OrderError("INVALID", "Compte client introuvable");
+    } else {
+      const cond = phoneCondition("contactno", phone);
+      const [existing] = await connection.query(`SELECT id FROM users WHERE ${cond.sql} LIMIT 1`, cond.params);
+      if (existing.length) {
+        throw new OrderError("ACCOUNT_EXISTS", "Un compte existe d\xE9j\xE0 avec ce num\xE9ro. Connectez-vous pour commander (mot de passe oubli\xE9 : demandez-en un nouveau au vendeur).");
+      }
+      const password = generatePassword();
+      const email3 = await uniqueEmailFor(connection, input.name, phone);
+      const [created] = await connection.execute(
+        `INSERT INTO users (name, email, contactno, password, shippingAddress, updationDate) VALUES (?, ?, ?, ?, ?, NOW())`,
+        [input.name, email3, phone, await hashPassword(password), input.address]
+      );
+      userId = created.insertId;
+      credentials = { login: phone, password, email: email3 };
+      const [rows] = await connection.query(`SELECT ${customerColumns} FROM users WHERE id = ? LIMIT 1`, [userId]);
+      userRow = rows[0];
+    }
+    for (const item of items) {
+      const [products] = await connection.query(
+        `SELECT id, adminid, qty, productPrice, productAvailability FROM products WHERE id = ? FOR UPDATE`,
+        [item.productId]
+      );
+      const product = products[0];
+      if (!product || Number(product.adminid) !== item.sellerId || product.productAvailability === "Indisponible" || Number(product.qty) < item.quantity) {
+        throw new OrderError("UNAVAILABLE", `Article indisponible ou stock insuffisant (n\xB0 ${item.productId})`);
+      }
+      const [stock] = await connection.execute(`UPDATE products SET qty = qty - ? WHERE id = ? AND qty >= ?`, [item.quantity, item.productId, item.quantity]);
+      if (stock.affectedRows !== 1) throw new OrderError("UNAVAILABLE", `Article indisponible ou stock insuffisant (n\xB0 ${item.productId})`);
+      const [result] = withPrice ? await connection.execute(
+        `INSERT INTO orders (userId, adminId, productId, quantity, codeOrdre, paymentMethod, orderStatus, unitPrice) VALUES (?, ?, ?, ?, ?, 'livraison', 'en attente', ?)`,
+        [userId, item.sellerId, String(item.productId), item.quantity, code, Number(product.productPrice)]
+      ) : await connection.execute(
+        `INSERT INTO orders (userId, adminId, productId, quantity, codeOrdre, paymentMethod, orderStatus) VALUES (?, ?, ?, ?, ?, 'livraison', 'en attente')`,
+        [userId, item.sellerId, String(item.productId), item.quantity, code]
+      );
+      await connection.execute(`INSERT INTO ordertrackhistory (orderId, status, remark) VALUES (?, 'en attente', ?)`, [result.insertId, "Commande pass\xE9e depuis Ikiashop"]);
+    }
+    await connection.commit();
+    return { code, paymentMethod: "livraison", user: userRow, credentials };
+  } catch (error46) {
+    await connection.rollback();
+    throw error46;
+  } finally {
+    connection.release();
+  }
+}
+async function historyFor(ids) {
+  if (!ids.length) return /* @__PURE__ */ new Map();
+  const rows = await query(`SELECT orderId, status, remark, postingDate FROM ordertrackhistory WHERE orderId IN (?) ORDER BY postingDate ASC, id ASC`, [ids]);
+  const map2 = /* @__PURE__ */ new Map();
+  for (const row of rows) {
+    const list = map2.get(Number(row.orderId)) ?? [];
+    list.push({ status: String(row.status), remark: String(row.remark ?? ""), date: row.postingDate });
+    map2.set(Number(row.orderId), list);
+  }
+  return map2;
+}
+async function groupOrders(rows, keyOf) {
+  const history = await historyFor(rows.map((row) => Number(row.id)));
+  const groups = /* @__PURE__ */ new Map();
+  for (const row of rows) {
+    const key = keyOf(row);
+    let group = groups.get(key);
+    if (!group) {
+      group = {
+        code: row.code,
+        sellerId: row.adminId,
+        sellerName: row.sellerName ?? null,
+        status: row.orderStatus,
+        orderDate: row.orderDate,
+        paymentMethod: row.paymentMethod ?? "livraison",
+        customerId: row.userId ?? null,
+        customerName: row.customerName ?? null,
+        customerPhone: row.customerPhone ?? null,
+        customerAddress: row.customerAddress ?? null,
+        lines: [],
+        subtotal: 0,
+        shippingFee: Number(row.shippingFee ?? 0),
+        ids: []
+      };
+      groups.set(key, group);
+    }
+    const unitPrice = Number(row.unitPrice ?? 0);
+    group.lines.push({ id: row.id, productName: row.productName ?? "Article", quantity: Number(row.quantity), unitPrice });
+    group.subtotal += unitPrice * Number(row.quantity);
+    group.ids.push(Number(row.id));
+  }
+  return [...groups.values()].map(({ ids, ...group }) => ({ ...group, total: group.subtotal + group.shippingFee, history: history.get(ids[0]) ?? [] }));
+}
+async function orderSelect() {
+  const price = await hasPriceColumn() ? "COALESCE(o.unitPrice, p.productPrice)" : "p.productPrice";
+  return `
+  SELECT o.id, o.codeOrdre AS code, o.adminId, o.userId, o.orderDate, o.paymentMethod, o.orderStatus, o.quantity,
+         p.productName AS productName, ${price} AS unitPrice,
+         COALESCE((SELECT b.fraislivraison FROM table_admin_boutique b WHERE b.id = o.adminId), (SELECT b.fraislivraison FROM table_admin_boutique b WHERE b.idadmin = o.adminId ORDER BY b.id LIMIT 1), 0) AS shippingFee,
+         COALESCE(a.namestore, '') AS sellerName,
+         u.name AS customerName, u.contactno AS customerPhone, u.shippingAddress AS customerAddress
+    FROM orders o
+    LEFT JOIN products p ON p.id = CAST(o.productId AS UNSIGNED)
+    LEFT JOIN admin a ON a.id = o.adminId
+    LEFT JOIN users u ON u.id = o.userId`;
+}
+async function listCustomerOrders(userId) {
+  const rows = await query(`${await orderSelect()} WHERE o.userId = ? ORDER BY o.orderDate DESC, o.id DESC`, [userId]);
+  return groupOrders(rows, (row) => `${row.code}|${row.adminId}`);
+}
+async function listSellerOrders(sellerId) {
+  const rows = await query(`${await orderSelect()} WHERE o.adminId = ? ORDER BY o.orderDate DESC, o.id DESC`, [sellerId]);
+  return groupOrders(rows, (row) => row.code);
+}
+async function changeOrderStatus(opts) {
+  const connection = await getPool().getConnection();
+  try {
+    await connection.beginTransaction();
+    const [lines] = await connection.query(
+      `SELECT id, productId, quantity, orderStatus FROM orders WHERE codeOrdre = ? AND adminId = ? ${opts.userId ? "AND userId = ?" : ""} ORDER BY id FOR UPDATE`,
+      opts.userId ? [opts.code, opts.sellerId, opts.userId] : [opts.code, opts.sellerId]
+    );
+    if (!lines.length) throw new OrderError("INVALID", "Commande introuvable");
+    for (const line of lines) {
+      const current = line.orderStatus;
+      if (opts.userId && current !== "en attente") throw new OrderError("INVALID", "Cette commande est d\xE9j\xE0 prise en charge : contactez le vendeur pour l'annuler.");
+      if (!NEXT_STATUSES[current]?.includes(opts.status)) throw new OrderError("INVALID", `Passage de \xAB ${current ?? "?"} \xBB \xE0 \xAB ${opts.status} \xBB impossible`);
+    }
+    if (opts.status === "annul\xE9e") {
+      for (const line of lines) {
+        await connection.execute(`UPDATE products SET qty = qty + ? WHERE id = CAST(? AS UNSIGNED)`, [Number(line.quantity), String(line.productId)]);
+      }
+    }
+    await connection.query(`UPDATE orders SET orderStatus = ? WHERE id IN (?)`, [opts.status, lines.map((line) => Number(line.id))]);
+    for (const line of lines) {
+      await connection.execute(`INSERT INTO ordertrackhistory (orderId, status, remark) VALUES (?, ?, ?)`, [line.id, opts.status, opts.remark]);
+    }
+    await connection.commit();
+    return { success: true, status: opts.status };
+  } catch (error46) {
+    await connection.rollback();
+    throw error46;
+  } finally {
+    connection.release();
+  }
+}
+function updateOrderStatus(code, sellerId, status) {
+  return changeOrderStatus({ code, sellerId, status, remark: "Mise \xE0 jour par le vendeur" });
+}
+function cancelCustomerOrder(userId, code, sellerId) {
+  return changeOrderStatus({ code, sellerId, userId, status: "annul\xE9e", remark: "Annul\xE9e par le client" });
+}
+function listSellerArticles(sellerId) {
+  return listSellerCatalog(sellerId);
+}
+async function ownedProduct(sellerId, id) {
+  const rows = await query("SELECT id FROM products WHERE id = ? AND adminid = ? LIMIT 1", [id, sellerId]);
+  if (!rows[0]) throw new OrderError("NOT_FOUND", "Article introuvable dans votre boutique");
+}
+async function createSellerArticle(sellerId, input) {
+  const seller = (await query(
+    "SELECT COALESCE((SELECT TRIM(namestore) FROM table_admin_boutique WHERE id = ?), (SELECT TRIM(namestore) FROM admin WHERE id = ?)) AS name",
+    [sellerId, sellerId]
+  ))[0];
+  if (!seller || !seller.name) throw new OrderError("NOT_FOUND", "Vendeur introuvable");
+  const model = (await query("SELECT produitObject, prodtypeId FROM products WHERE adminid = ? ORDER BY id DESC LIMIT 1", [sellerId]))[0] ?? (await query("SELECT produitObject, prodtypeId FROM products ORDER BY id DESC LIMIT 1"))[0];
+  const code = `ART-${Date.now().toString(36).toUpperCase()}`;
+  const [result] = await getPool().execute(
+    `INSERT INTO products (adminid, codeProduct, categoryid, subCategory, brand, productCompany, qty, productName, productPrice,
+                           productPriceBeforeDiscount, productDescription, productImage1, productImage2, productImage3,
+                           shippingCharge, productAvailability, produitObject, prodtypeId, postingDate)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, '', '', '', ?, ?, ?, ?, NOW())`,
+    [
+      sellerId,
+      code,
+      input.categoryId,
+      input.subcategoryId ?? 0,
+      String(seller.name ?? ""),
+      input.brand ?? "",
+      input.stock,
+      input.name,
+      input.price,
+      input.previousPrice && input.previousPrice > input.price ? input.previousPrice : input.price,
+      input.description ?? "",
+      input.shippingCharge ?? 0,
+      input.available ? "En stock" : "Indisponible",
+      String(model?.produitObject ?? ""),
+      Number(model?.prodtypeId ?? 1)
+    ]
+  );
+  return { id: Number(result.insertId), code };
+}
+async function updateSellerArticle(sellerId, id, input) {
+  await ownedProduct(sellerId, id);
+  await getPool().execute(
+    `UPDATE products SET productName = ?, productPrice = ?, productPriceBeforeDiscount = ?, qty = ?, categoryid = ?, subCategory = ?,
+            productCompany = ?, productDescription = ?, shippingCharge = COALESCE(?, shippingCharge), productAvailability = ? WHERE id = ? AND adminid = ?`,
+    [
+      input.name,
+      input.price,
+      input.previousPrice && input.previousPrice > input.price ? input.previousPrice : input.price,
+      input.stock,
+      input.categoryId,
+      input.subcategoryId ?? 0,
+      input.brand ?? "",
+      input.description ?? "",
+      input.shippingCharge ?? null,
+      input.available ? "En stock" : "Indisponible",
+      id,
+      sellerId
+    ]
+  );
+  return { id };
+}
+async function deleteSellerArticle(sellerId, id) {
+  await ownedProduct(sellerId, id);
+  const used = Number((await query("SELECT COUNT(*) AS c FROM orders WHERE CAST(productId AS UNSIGNED) = ?", [id]))[0]?.c ?? 0);
+  if (used > 0) {
+    await getPool().execute("UPDATE products SET productAvailability = 'Indisponible' WHERE id = ? AND adminid = ?", [id, sellerId]);
+    return { deleted: false, archived: true };
+  }
+  await getPool().execute("DELETE FROM products WHERE id = ? AND adminid = ?", [id, sellerId]);
+  return { deleted: true, archived: false };
+}
+var sellerProfileSql = `SELECT a.id, a.username, TRIM(COALESCE(b.namestore, a.namestore)) AS name, TRIM(COALESCE(b.phone, a.phone)) AS phone,
+        b.phone1, b.adresse AS address, b.fraislivraison AS deliveryFee, a.detail,
+        COALESCE(NULLIF(TRIM(b.previewbtq), ''), NULLIF(TRIM(a.image), '')) AS image
+   FROM admin a LEFT JOIN table_admin_boutique b ON b.id = a.id WHERE a.id = ? LIMIT 1`;
+var shopProfileSql = `SELECT b.id AS id, b.id AS shopId, b.username, TRIM(b.namestore) AS name, TRIM(b.phone) AS phone,
+        b.phone1, b.adresse AS address, b.fraislivraison AS deliveryFee, b.description AS detail,
+        COALESCE(NULLIF(TRIM(b.previewbtq), ''), NULLIF(TRIM(a.image), '')) AS image
+   FROM table_admin_boutique b LEFT JOIN admin a ON a.id = b.id WHERE b.id = ? LIMIT 1`;
+async function getSellerProfile(sellerId, shopId) {
+  const row = (await query(shopId ? shopProfileSql : sellerProfileSql, [shopId ?? sellerId]))[0];
+  if (!row) throw new OrderError("NOT_FOUND", "Vendeur introuvable");
+  return addAssetUrls(row);
+}
+async function updateSellerProfile(sellerId, input, shopId) {
+  await getSellerProfile(sellerId, shopId);
+  if (shopId) {
+    await getPool().execute(
+      "UPDATE table_admin_boutique SET namestore = ?, description = ?, phone = ?, phone1 = ?, adresse = ?, fraislivraison = ? WHERE id = ?",
+      [input.name, input.detail ?? "", input.phone, input.phone1 ?? "", input.address ?? "", Math.max(0, Math.round(input.deliveryFee ?? 0)), shopId]
+    );
+    await getPool().execute("UPDATE admin SET namestore = ?, phone = ?, detail = ? WHERE id = ?", [input.name, input.phone, input.detail ?? "", shopId]);
+    return getSellerProfile(sellerId, shopId);
+  }
+  await getPool().execute("UPDATE admin SET namestore = ?, phone = ?, detail = ? WHERE id = ?", [input.name, input.phone, input.detail ?? "", sellerId]);
+  await getPool().execute(
+    "UPDATE table_admin_boutique SET namestore = ?, phone = ?, phone1 = ?, adresse = ?, fraislivraison = ? WHERE id = ?",
+    [input.name, input.phone, input.phone1 ?? "", input.address ?? "", Math.max(0, Math.round(input.deliveryFee ?? 0)), sellerId]
+  );
+  return getSellerProfile(sellerId);
+}
+async function updateSellerImage(sellerId, input, shopId) {
+  await getSellerProfile(sellerId, shopId);
+  const boutiqueId = shopId ?? sellerId;
+  let uploaded;
+  try {
+    uploaded = await uploadImage({ base64: input.base64, mime: input.mime, prefix: `boutique-${boutiqueId}` });
+  } catch (error46) {
+    const code = error46 instanceof Error ? error46.message : "";
+    if (code === "IMAGE_SIZE") throw new OrderError("INVALID", "Image trop lourde (3 Mo maximum).");
+    if (code === "IMAGE_TYPE") throw new OrderError("INVALID", "Format d\u2019image invalide (JPG, PNG ou WebP).");
+    if (code === "CLOUDINARY_NOT_CONFIGURED") throw new OrderError("INVALID", "Envoi d\u2019images non configur\xE9 sur le serveur.");
+    throw new OrderError("INVALID", "\xC9chec de l\u2019envoi de l\u2019image, r\xE9essayez.");
+  }
+  await getPool().execute("UPDATE table_admin_boutique SET previewbtq = ? WHERE id = ?", [uploaded.filename, boutiqueId]);
+  return getSellerProfile(sellerId, shopId);
 }
 
 // server/marketplace-router.ts
@@ -70426,25 +70890,26 @@ function requireLegacyDb() {
     throw new TRPCError({ code: "PRECONDITION_FAILED", message: "La base marketplace n\u2019est pas configur\xE9e c\xF4t\xE9 serveur." });
   }
 }
-var legacyCookie = "ikiashop_legacy_session";
+var SESSION_TTL_MS = 1e3 * 60 * 60 * 24 * 30;
 function sessionSecret() {
   const secret = ENV.cookieSecret || process.env.LEGACY_SESSION_SECRET;
   if (!secret) throw new TRPCError({ code: "PRECONDITION_FAILED", message: "La session serveur n\u2019est pas configur\xE9e." });
   return secret;
 }
 function sign(value) {
-  return import_node_crypto2.default.createHmac("sha256", sessionSecret()).update(value).digest("base64url");
+  return import_node_crypto3.default.createHmac("sha256", sessionSecret()).update(value).digest("base64url");
 }
-function encodeSession(session) {
-  const value = Buffer.from(JSON.stringify(session)).toString("base64url");
+function issueToken(role, id, shopId) {
+  const value = Buffer.from(JSON.stringify({ role, id, ...shopId ? { shopId } : {}, exp: Date.now() + SESSION_TTL_MS })).toString("base64url");
   return `${value}.${sign(value)}`;
 }
 function readSession(req) {
-  const raw = req.headers.cookie?.split(";").map((part) => part.trim()).find((part) => part.startsWith(`${legacyCookie}=`))?.slice(legacyCookie.length + 1);
+  const header = req.headers.authorization;
+  const raw = header?.startsWith("Bearer ") ? header.slice(7).trim() : "";
   if (!raw) return null;
   const [value, signature] = raw.split(".");
   const expected = value ? sign(value) : "";
-  if (!value || !signature || signature.length !== expected.length || !import_node_crypto2.default.timingSafeEqual(Buffer.from(signature), Buffer.from(expected))) return null;
+  if (!value || !signature || signature.length !== expected.length || !import_node_crypto3.default.timingSafeEqual(Buffer.from(signature), Buffer.from(expected))) return null;
   try {
     const session = JSON.parse(Buffer.from(value, "base64url").toString());
     return session.exp > Date.now() ? session : null;
@@ -70452,19 +70917,51 @@ function readSession(req) {
     return null;
   }
 }
-function setSession(ctx, role, id) {
-  ctx.res.cookie(legacyCookie, encodeSession({ role, id, exp: Date.now() + 1e3 * 60 * 60 * 24 * 30 }), {
-    httpOnly: true,
-    sameSite: "lax",
-    secure: ENV.isProduction,
-    maxAge: 1e3 * 60 * 60 * 24 * 30
-  });
+var hits = /* @__PURE__ */ new Map();
+function rateLimit(ctx, bucket, max, windowMs) {
+  if (process.env.LEGACY_RATE_LIMIT_DISABLED === "1") return;
+  const forwarded = ctx.req.headers["x-forwarded-for"];
+  const ip = (Array.isArray(forwarded) ? forwarded[0] : forwarded)?.split(",")[0]?.trim() || "inconnu";
+  const key = `${bucket}:${ip}`;
+  const now = Date.now();
+  const recent = (hits.get(key) ?? []).filter((time3) => now - time3 < windowMs);
+  if (recent.length >= max) throw new TRPCError({ code: "TOO_MANY_REQUESTS", message: "Trop de tentatives, r\xE9essayez dans quelques minutes." });
+  recent.push(now);
+  hits.set(key, recent);
+  if (hits.size > 5e3) {
+    for (const [k, v] of hits) if (!v.some((time3) => now - time3 < windowMs)) hits.delete(k);
+  }
 }
+var ownerId = (session) => session.shopId ?? session.id;
 function requireSession(ctx, role) {
   const session = readSession(ctx.req);
   if (!session || session.role !== role) throw new TRPCError({ code: "UNAUTHORIZED", message: "Session Ikiashop requise" });
   return session;
 }
+function toTrpcError(error46) {
+  if (error46 instanceof OrderError) {
+    throw new TRPCError({ code: error46.code === "ACCOUNT_EXISTS" ? "CONFLICT" : error46.code === "NOT_FOUND" ? "NOT_FOUND" : "BAD_REQUEST", message: error46.message });
+  }
+  throw error46;
+}
+var phoneSchema = external_exports.string().trim().min(6).max(30).regex(/^[+\d][\d\s().-]{5,}$/, "Num\xE9ro de t\xE9l\xE9phone invalide");
+var itemsSchema = external_exports.array(external_exports.object({
+  productId: external_exports.number().int().positive(),
+  quantity: external_exports.number().int().positive().max(99),
+  sellerId: external_exports.number().int().positive()
+})).min(1).max(50);
+var articleSchema = external_exports.object({
+  name: external_exports.string().trim().min(2, "Nom trop court").max(150),
+  price: external_exports.number().int().min(0).max(1e7),
+  previousPrice: external_exports.number().int().min(0).max(1e7).nullish(),
+  stock: external_exports.number().int().min(0).max(1e5),
+  categoryId: external_exports.number().int().positive(),
+  subcategoryId: external_exports.number().int().min(0).nullish(),
+  brand: external_exports.string().trim().max(100).optional(),
+  description: external_exports.string().trim().max(2e3).optional(),
+  shippingCharge: external_exports.number().int().min(0).max(1e5).optional(),
+  available: external_exports.boolean()
+});
 var marketplaceRouter = router({
   health: publicProcedure.query(async () => {
     requireLegacyDb();
@@ -70501,47 +70998,225 @@ var marketplaceRouter = router({
     if (!product) throw new TRPCError({ code: "NOT_FOUND", message: "Produit introuvable" });
     return product;
   }),
-  customerLogin: publicProcedure.input(external_exports.object({ phone: external_exports.string().trim().min(6).max(30), password: external_exports.string().min(1).max(128) })).mutation(async ({ input, ctx }) => {
+  // Profil de la session courante (client). Sert à restaurer la connexion au démarrage.
+  me: publicProcedure.query(async ({ ctx }) => {
     requireLegacyDb();
-    const user = await loginLegacy("customer", input.phone, input.password);
+    const session = readSession(ctx.req);
+    if (!session || session.role !== "customer") return null;
+    return getCustomer(session.id);
+  }),
+  customerLogin: publicProcedure.input(external_exports.object({ phone: external_exports.string().trim().min(2).max(255), password: external_exports.string().min(1).max(128) })).mutation(async ({ input, ctx }) => {
+    requireLegacyDb();
+    rateLimit(ctx, "login", 20, 15 * 6e4);
+    const user = await loginCustomer(input.phone, input.password);
     if (!user) throw new TRPCError({ code: "UNAUTHORIZED", message: "Num\xE9ro ou mot de passe incorrect" });
-    setSession(ctx, "customer", Number(user.id));
-    return user;
+    return { ...user, token: issueToken("customer", Number(user.id)) };
   }),
   sellerLogin: publicProcedure.input(external_exports.object({ login: external_exports.string().trim().min(3).max(100), password: external_exports.string().min(1).max(128) })).mutation(async ({ input, ctx }) => {
     requireLegacyDb();
-    const seller = await loginLegacy("seller", input.login, input.password);
+    rateLimit(ctx, "login", 20, 15 * 6e4);
+    const seller = await loginSeller(input.login, input.password);
     if (!seller) throw new TRPCError({ code: "UNAUTHORIZED", message: "Identifiant ou mot de passe vendeur incorrect" });
-    setSession(ctx, "seller", Number(seller.id));
-    return seller;
+    const found = seller;
+    return { ...seller, token: issueToken("seller", Number(found.id), found.shopId ? Number(found.shopId) : null) };
   }),
-  createOrder: publicProcedure.input(external_exports.object({
-    userId: external_exports.number().int().positive(),
+  // Commande : anonyme (nom + téléphone + adresse => compte créé dans `users`) ou client connecté.
+  placeOrder: publicProcedure.input(external_exports.object({
+    customerName: external_exports.string().trim().min(2, "Nom requis").max(120),
+    phone: phoneSchema,
+    address: external_exports.string().trim().min(3, "Adresse requise").max(500),
     paymentMethod: external_exports.literal("livraison"),
-    items: external_exports.array(external_exports.object({ productId: external_exports.number().int().positive(), quantity: external_exports.number().int().positive().max(99), sellerId: external_exports.number().int().positive() })).min(1).max(50)
+    items: itemsSchema
+  })).mutation(async ({ input, ctx }) => {
+    requireLegacyDb();
+    const session = readSession(ctx.req);
+    if (session?.role !== "customer") rateLimit(ctx, "account", 10, 60 * 6e4);
+    try {
+      const result = await placeOrder({
+        userId: session?.role === "customer" ? session.id : void 0,
+        name: input.customerName,
+        phone: input.phone,
+        address: input.address,
+        items: input.items
+      });
+      const user = result.user;
+      return {
+        code: result.code,
+        paymentMethod: result.paymentMethod,
+        user: result.user,
+        credentials: result.credentials,
+        // non nul uniquement quand le compte vient d'être créé
+        token: user ? issueToken("customer", Number(user.id)) : null
+      };
+    } catch (error46) {
+      return toTrpcError(error46);
+    }
+  }),
+  // Création volontaire d'un compte (écran « Créer un compte »).
+  register: publicProcedure.input(external_exports.object({
+    name: external_exports.string().trim().min(2, "Nom requis").max(120),
+    phone: phoneSchema,
+    password: external_exports.string().min(8, "8 caract\xE8res minimum").max(128),
+    email: external_exports.string().trim().max(255).optional(),
+    address: external_exports.string().trim().max(500).optional()
+  })).mutation(async ({ input, ctx }) => {
+    requireLegacyDb();
+    rateLimit(ctx, "account", 10, 60 * 6e4);
+    try {
+      const user = await registerCustomer(input);
+      return { role: "customer", ...user, token: issueToken("customer", Number(user.id)) };
+    } catch (error46) {
+      return toTrpcError(error46);
+    }
+  }),
+  // CRUD du compte client : lecture (`me`), modification, suppression.
+  updateProfile: publicProcedure.input(external_exports.object({
+    name: external_exports.string().trim().min(2, "Nom requis").max(120),
+    phone: phoneSchema,
+    email: external_exports.string().trim().max(255).optional(),
+    // accepte un email ou un simple nom d'utilisateur
+    address: external_exports.string().trim().max(500).optional(),
+    city: external_exports.string().trim().max(255).optional()
   })).mutation(async ({ input, ctx }) => {
     requireLegacyDb();
     const session = requireSession(ctx, "customer");
-    if (input.userId !== session.id) throw new TRPCError({ code: "FORBIDDEN", message: "Compte client non autoris\xE9" });
-    return createCashOnDeliveryOrder(input);
+    try {
+      return await updateCustomer(session.id, input);
+    } catch (error46) {
+      return toTrpcError(error46);
+    }
   }),
-  customerOrders: publicProcedure.input(external_exports.object({ userId: external_exports.number().int().positive() })).query(async ({ input, ctx }) => {
+  deleteAccount: publicProcedure.input(external_exports.object({ password: external_exports.string().min(1).max(128) })).mutation(async ({ input, ctx }) => {
     requireLegacyDb();
     const session = requireSession(ctx, "customer");
-    if (input.userId !== session.id) throw new TRPCError({ code: "FORBIDDEN", message: "Compte client non autoris\xE9" });
-    return listCustomerOrders(input.userId);
+    rateLimit(ctx, "login", 20, 15 * 6e4);
+    try {
+      if (!await deleteCustomer(session.id, input.password)) throw new TRPCError({ code: "UNAUTHORIZED", message: "Mot de passe incorrect" });
+      return { success: true };
+    } catch (error46) {
+      return toTrpcError(error46);
+    }
   }),
-  sellerOrders: publicProcedure.input(external_exports.object({ sellerId: external_exports.number().int().positive() })).query(async ({ input, ctx }) => {
+  cancelOrder: publicProcedure.input(external_exports.object({
+    code: external_exports.string().trim().min(3).max(255),
+    sellerId: external_exports.number().int().positive()
+  })).mutation(async ({ input, ctx }) => {
+    requireLegacyDb();
+    const session = requireSession(ctx, "customer");
+    try {
+      return await cancelCustomerOrder(session.id, input.code, input.sellerId);
+    } catch (error46) {
+      return toTrpcError(error46);
+    }
+  }),
+  customerOrders: publicProcedure.query(async ({ ctx }) => {
+    requireLegacyDb();
+    const session = requireSession(ctx, "customer");
+    return listCustomerOrders(session.id);
+  }),
+  changePassword: publicProcedure.input(external_exports.object({
+    currentPassword: external_exports.string().min(1).max(128),
+    newPassword: external_exports.string().min(8, "8 caract\xE8res minimum").max(128)
+  })).mutation(async ({ input, ctx }) => {
+    requireLegacyDb();
+    const session = requireSession(ctx, "customer");
+    const ok = await changeCustomerPassword(session.id, input.currentPassword, input.newPassword);
+    if (!ok) throw new TRPCError({ code: "UNAUTHORIZED", message: "Mot de passe actuel incorrect" });
+    return { success: true };
+  }),
+  sellerOrders: publicProcedure.query(async ({ ctx }) => {
     requireLegacyDb();
     const session = requireSession(ctx, "seller");
-    if (input.sellerId !== session.id) throw new TRPCError({ code: "FORBIDDEN", message: "Compte vendeur non autoris\xE9" });
-    return listSellerOrders(input.sellerId);
+    return listSellerOrders(ownerId(session));
   }),
-  updateOrderStatus: publicProcedure.input(external_exports.object({ orderId: external_exports.number().int().positive(), sellerId: external_exports.number().int().positive(), status: external_exports.string().trim().min(2).max(40) })).mutation(async ({ input, ctx }) => {
+  // Mot de passe oublié d'un client du vendeur : nouveau mot de passe affiché une seule fois au vendeur.
+  resetCustomerPassword: publicProcedure.input(external_exports.object({ code: external_exports.string().trim().min(3).max(255) })).mutation(async ({ input, ctx }) => {
     requireLegacyDb();
     const session = requireSession(ctx, "seller");
-    if (input.sellerId !== session.id) throw new TRPCError({ code: "FORBIDDEN", message: "Compte vendeur non autoris\xE9" });
-    return updateOrderStatus(input.orderId, input.sellerId, input.status);
+    try {
+      return await resetCustomerPasswordBySeller(ownerId(session), input.code);
+    } catch (error46) {
+      return toTrpcError(error46);
+    }
+  }),
+  updateOrderStatus: publicProcedure.input(external_exports.object({
+    code: external_exports.string().trim().min(3).max(255),
+    status: external_exports.enum(ORDER_STATUSES)
+  })).mutation(async ({ input, ctx }) => {
+    requireLegacyDb();
+    const session = requireSession(ctx, "seller");
+    try {
+      return await updateOrderStatus(input.code, ownerId(session), input.status);
+    } catch (error46) {
+      return toTrpcError(error46);
+    }
+  }),
+  sellerArticles: publicProcedure.query(async ({ ctx }) => {
+    requireLegacyDb();
+    return listSellerArticles(ownerId(requireSession(ctx, "seller")));
+  }),
+  createArticle: publicProcedure.input(articleSchema).mutation(async ({ input, ctx }) => {
+    requireLegacyDb();
+    try {
+      return await createSellerArticle(ownerId(requireSession(ctx, "seller")), input);
+    } catch (error46) {
+      return toTrpcError(error46);
+    }
+  }),
+  updateArticle: publicProcedure.input(articleSchema.extend({ id: external_exports.number().int().positive() })).mutation(async ({ input, ctx }) => {
+    requireLegacyDb();
+    const { id, ...data } = input;
+    try {
+      return await updateSellerArticle(ownerId(requireSession(ctx, "seller")), id, data);
+    } catch (error46) {
+      return toTrpcError(error46);
+    }
+  }),
+  deleteArticle: publicProcedure.input(external_exports.object({ id: external_exports.number().int().positive() })).mutation(async ({ input, ctx }) => {
+    requireLegacyDb();
+    try {
+      return await deleteSellerArticle(ownerId(requireSession(ctx, "seller")), input.id);
+    } catch (error46) {
+      return toTrpcError(error46);
+    }
+  }),
+  sellerProfile: publicProcedure.query(async ({ ctx }) => {
+    requireLegacyDb();
+    try {
+      const session = requireSession(ctx, "seller");
+      return await getSellerProfile(session.id, session.shopId);
+    } catch (error46) {
+      return toTrpcError(error46);
+    }
+  }),
+  updateSellerProfile: publicProcedure.input(external_exports.object({
+    name: external_exports.string().trim().min(2).max(100),
+    phone: phoneSchema,
+    phone1: external_exports.string().trim().max(30).optional(),
+    address: external_exports.string().trim().max(255).optional(),
+    detail: external_exports.string().trim().max(500).optional(),
+    deliveryFee: external_exports.number().min(0).max(1e5).optional()
+  })).mutation(async ({ input, ctx }) => {
+    requireLegacyDb();
+    try {
+      const session = requireSession(ctx, "seller");
+      return await updateSellerProfile(session.id, input, session.shopId);
+    } catch (error46) {
+      return toTrpcError(error46);
+    }
+  }),
+  updateSellerImage: publicProcedure.input(external_exports.object({
+    // ~3 Mo d'image en base64 ; l'app réduit l'image à ~800 px avant l'envoi.
+    base64: external_exports.string().min(100).max(42e5).regex(/^[A-Za-z0-9+/]+={0,2}$/, "Image invalide"),
+    mime: external_exports.enum(UPLOAD_MIMES)
+  })).mutation(async ({ input, ctx }) => {
+    requireLegacyDb();
+    try {
+      const session = requireSession(ctx, "seller");
+      return await updateSellerImage(session.id, input, session.shopId);
+    } catch (error46) {
+      return toTrpcError(error46);
+    }
   })
 });
 

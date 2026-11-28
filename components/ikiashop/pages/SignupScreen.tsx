@@ -1,10 +1,33 @@
 import { useState } from "react";
 import { KeyboardAvoidingView, Platform, ScrollView } from "react-native";
-import { Text, PrimaryButton, GhostButton, Field, ScreenHeader, AppFrame } from "../shared";
-import { C, s } from "../shared";
+import { Text, PrimaryButton, GhostButton, Field, ScreenHeader, AppFrame, errorText } from "../shared";
+import { s } from "../shared";
 import type { Screen } from "../shared";
+import { trpc } from "@/lib/trpc";
 
-export function SignupScreen({ navigate, onSignup }: { navigate: (screen: Screen) => void; onSignup: () => void }) {
-  const [name, setName] = useState(""); const [commercialNumber, setCommercialNumber] = useState(""); const [phone, setPhone] = useState(""); const [password, setPassword] = useState("");
-  return <AppFrame><KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : undefined} style={s.flex}><ScrollView contentContainerStyle={s.formScroll} keyboardShouldPersistTaps="handled"><ScreenHeader title="Créer votre compte" eyebrow="NOUVEAU CLIENT" onBack={() => navigate("visitor")} /><Text style={s.formIntro}>Un compte simple pour retrouver vos commandes et vos favoris.</Text><Field label="Prénom et nom" placeholder="Ex. Ethan M." value={name} onChangeText={setName} icon="person-outline" /><Field label="Numéro de téléphone" placeholder="Ex. +212 6 12 34 56 78" value={commercialNumber} onChangeText={setCommercialNumber} icon="badge" /><Field label="Téléphone" placeholder="+212 6 00 00 00 00" value={phone} onChangeText={setPhone} icon="phone" /><Field label="Mot de passe" placeholder="8 caractères minimum" value={password} onChangeText={setPassword} secureTextEntry icon="lock-outline" /><PrimaryButton label="Créer mon compte" onPress={onSignup} icon="check" /><Text style={s.terms}>En continuant, vous acceptez les conditions d’utilisation d’Ikiashop.</Text><GhostButton label="J’ai déjà un compte" onPress={() => navigate("login")} /></ScrollView></KeyboardAvoidingView></AppFrame>;
+/** Création volontaire d'un compte client : écrit dans la table `users` via marketplace.register. */
+export function SignupScreen({ navigate, onSignup }: { navigate: (screen: Screen) => void; onSignup: (result: unknown) => void }) {
+  const [name, setName] = useState(""); const [phone, setPhone] = useState(""); const [password, setPassword] = useState("");
+  const [confirm, setConfirm] = useState(""); const [address, setAddress] = useState(""); const [message, setMessage] = useState("");
+  const register = trpc.marketplace.register.useMutation();
+  const submit = () => {
+    if (name.trim().length < 2) return setMessage("Indiquez votre nom.");
+    if (phone.replace(/\D/g, "").length < 6) return setMessage("Indiquez un numéro de téléphone valide.");
+    if (password.length < 8) return setMessage("Le mot de passe doit contenir au moins 8 caractères.");
+    if (password !== confirm) return setMessage("Les deux mots de passe ne correspondent pas.");
+    setMessage("Création du compte…");
+    register.mutate({ name: name.trim(), phone: phone.trim(), password, address: address.trim() || undefined }, { onSuccess: onSignup, onError: (error) => setMessage(errorText(error.message)) });
+  };
+  return <AppFrame><KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : undefined} style={s.flex}><ScrollView contentContainerStyle={s.formScroll} keyboardShouldPersistTaps="handled">
+    <ScreenHeader title="Créer un compte" eyebrow="COMPTE CLIENT" onBack={() => navigate("login")} />
+    <Text style={s.formIntro}>Votre numéro de téléphone sera votre identifiant de connexion.</Text>
+    <Field label="Nom complet" placeholder="Votre nom" value={name} onChangeText={setName} icon="person-outline" />
+    <Field label="Téléphone" placeholder="+212 6 00 00 00 00" value={phone} onChangeText={setPhone} icon="phone" />
+    <Field label="Adresse de livraison (facultatif)" placeholder="Votre adresse" value={address} onChangeText={setAddress} icon="location-on" />
+    <Field label="Mot de passe" placeholder="8 caractères minimum" value={password} onChangeText={setPassword} secureTextEntry icon="lock-outline" />
+    <Field label="Confirmer le mot de passe" placeholder="Répétez le mot de passe" value={confirm} onChangeText={setConfirm} secureTextEntry icon="lock-outline" />
+    <PrimaryButton label={register.isPending ? "Création…" : "Créer mon compte"} onPress={submit} icon="arrow-forward" disabled={register.isPending} />
+    {message ? <Text style={s.successMessage}>{message}</Text> : null}
+    <GhostButton label="J’ai déjà un compte" onPress={() => navigate("login")} />
+  </ScrollView></KeyboardAvoidingView></AppFrame>;
 }
