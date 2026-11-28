@@ -18,6 +18,8 @@ export function DashboardScreen({ navigate, orders, sellerName, busy, onStatusCh
           <Card style={{ flex: 1, marginBottom: 0 }}><T style={{ fontSize: 13, fontWeight: "700" }}>Ventes aujourd’hui</T><T style={{ fontSize: 24, fontWeight: "800", marginTop: 4 }}>{sales.toLocaleString("fr-FR")} DHS</T><T style={{ fontSize: 12 }}>Hors commandes annulées</T></Card>
           <Card style={{ flex: 1, marginBottom: 0 }}><T style={{ fontSize: 13, fontWeight: "700" }}>Commandes du jour</T><T style={{ fontSize: 24, fontWeight: "800", marginTop: 4 }}>{today.length}</T><T style={{ fontSize: 12 }}>{active.length} en cours au total</T></Card>
         </View>
+        <GoldButton label="Ajouter une catégorie / sous-catégorie" icon="category" outline onPress={() => navigate("sellerCategories")} />
+        <View style={{ height: 10 }} />
         <GoldButton label="Ajouter un article" icon="add" onPress={onAddArticle} />
         <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginTop: 20, marginBottom: 10 }}>
           <T style={{ fontSize: 18, fontWeight: "800" }}>Commandes en cours ({active.length})</T>

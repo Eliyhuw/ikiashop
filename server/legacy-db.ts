@@ -76,6 +76,7 @@ function getPool(): Pool {
     connectionLimit: 5,
     maxIdle: 5,
     enableKeepAlive: true,
+    connectTimeout: 10_000,
   });
   return pool;
 }
@@ -297,7 +298,7 @@ export async function changeCustomerPassword(userId: number, currentPassword: st
   const rows = await query(`SELECT password FROM users WHERE id = ? LIMIT 1`, [userId]);
   const stored = rows[0]?.password;
   if (typeof stored !== "string" || !(await verifyPassword(currentPassword, stored))) return false;
-  await getPool().execute(`UPDATE users SET password = ?, updationDate = NOW() WHERE id = ?`, [await hashPassword(newPassword), userId]);
+  await getPool().query(`UPDATE users SET password = ?, updationDate = NOW() WHERE id = ?`, [await hashPassword(newPassword), userId]);
   return true;
 }
 
@@ -309,7 +310,7 @@ export async function registerCustomer(input: { name: string; phone: string; pas
   try {
     const email = input.email?.trim() ? input.email.trim().slice(0, 255) : await uniqueEmailFor(connection, input.name, phone);
     if (input.email?.trim() && (await emailTaken(email))) throw new OrderError("ACCOUNT_EXISTS", "Cet identifiant (email ou nom) est déjà utilisé.");
-    const [created] = await connection.execute<mysql.ResultSetHeader>(
+    const [created] = await connection.query<mysql.ResultSetHeader>(
       `INSERT INTO users (name, email, contactno, password, shippingAddress, updationDate) VALUES (?, ?, ?, ?, ?, NOW())`,
       [input.name, email, phone, await hashPassword(input.password), input.address ?? null],
     );
@@ -326,7 +327,7 @@ export async function updateCustomer(userId: number, data: { name: string; phone
   if (await phoneTaken(phone, userId)) throw new OrderError("ACCOUNT_EXISTS", "Ce numéro est déjà utilisé par un autre compte.");
   const email = data.email?.trim() ? data.email.trim().slice(0, 255) : null;
   if (email && (await emailTaken(email, userId))) throw new OrderError("ACCOUNT_EXISTS", "Cet identifiant (email ou nom) est déjà utilisé.");
-  await getPool().execute(
+  await getPool().query(
     `UPDATE users SET name = ?, email = COALESCE(?, email), contactno = ?, shippingAddress = ?, shippingCity = ?, updationDate = NOW() WHERE id = ?`,
     [fit(data.name, 255), email, fit(phone, 200), data.address ? data.address.trim() : null, data.city ? fit(data.city, 255) : null, userId],
   );
@@ -346,8 +347,8 @@ export async function deleteCustomer(userId: number, password: string) {
   const connection = await getPool().getConnection();
   try {
     await connection.beginTransaction();
-    await connection.execute(`DELETE FROM wishlist WHERE userId = ?`, [userId]);
-    await connection.execute(`DELETE FROM users WHERE id = ?`, [userId]);
+    await connection.query(`DELETE FROM wishlist WHERE userId = ?`, [userId]);
+    await connection.query(`DELETE FROM users WHERE id = ?`, [userId]);
     await connection.commit();
     return true;
   } catch (error) {
@@ -370,7 +371,7 @@ export async function resetCustomerPasswordBySeller(sellerId: number, code: stri
   const user = rows[0];
   if (!user) throw new OrderError("INVALID", "Commande ou client introuvable (compte peut-être supprimé).");
   const password = generatePassword();
-  await getPool().execute(`UPDATE users SET password = ?, updationDate = NOW() WHERE id = ?`, [await hashPassword(password), user.id]);
+  await getPool().query(`UPDATE users SET password = ?, updationDate = NOW() WHERE id = ?`, [await hashPassword(password), user.id]);
   return { customerName: String(user.name), login: String(user.phone), password };
 }
 
@@ -499,7 +500,7 @@ export async function placeOrder(input: { userId?: number; name: string; phone: 
       }
       const password = generatePassword();
       const email = await uniqueEmailFor(connection, input.name, phone);
-      const [created] = await connection.execute<mysql.ResultSetHeader>(
+      const [created] = await connection.query<mysql.ResultSetHeader>(
         `INSERT INTO users (name, email, contactno, password, shippingAddress, updationDate) VALUES (?, ?, ?, ?, ?, NOW())`,
         [input.name, email, phone, await hashPassword(password), input.address],
       );
@@ -519,19 +520,19 @@ export async function placeOrder(input: { userId?: number; name: string; phone: 
       if (!product || Number(product.adminid) !== item.sellerId || isUnavailable(product.productAvailability) || Number(product.qty) < item.quantity) {
         throw new OrderError("UNAVAILABLE", `Article indisponible ou stock insuffisant (n° ${item.productId})`);
       }
-      const [stock] = await connection.execute<mysql.ResultSetHeader>(`UPDATE products SET qty = qty - ? WHERE id = ? AND qty >= ?`, [item.quantity, item.productId, item.quantity]);
+      const [stock] = await connection.query<mysql.ResultSetHeader>(`UPDATE products SET qty = qty - ? WHERE id = ? AND qty >= ?`, [item.quantity, item.productId, item.quantity]);
       if (stock.affectedRows !== 1) throw new OrderError("UNAVAILABLE", `Article indisponible ou stock insuffisant (n° ${item.productId})`);
 
       const [result] = withPrice
-        ? await connection.execute<mysql.ResultSetHeader>(
+        ? await connection.query<mysql.ResultSetHeader>(
             `INSERT INTO orders (userId, adminId, productId, quantity, codeOrdre, paymentMethod, orderStatus, unitPrice) VALUES (?, ?, ?, ?, ?, 'livraison', 'en attente', ?)`,
             [userId, item.sellerId, String(item.productId), item.quantity, code, Number(product.productPrice)],
           )
-        : await connection.execute<mysql.ResultSetHeader>(
+        : await connection.query<mysql.ResultSetHeader>(
             `INSERT INTO orders (userId, adminId, productId, quantity, codeOrdre, paymentMethod, orderStatus) VALUES (?, ?, ?, ?, ?, 'livraison', 'en attente')`,
             [userId, item.sellerId, String(item.productId), item.quantity, code],
           );
-      await connection.execute(`INSERT INTO ordertrackhistory (orderId, status, remark) VALUES (?, 'en attente', ?)`, [result.insertId, "Commande passée depuis Ikiashop"]);
+      await connection.query(`INSERT INTO ordertrackhistory (orderId, status, remark) VALUES (?, 'en attente', ?)`, [result.insertId, "Commande passée depuis Ikiashop"]);
     }
     await connection.commit();
     return { code, paymentMethod: "livraison" as const, user: userRow, credentials };
@@ -628,12 +629,12 @@ async function changeOrderStatus(opts: { code: string; sellerId: number; status:
     }
     if (opts.status === "annulée") {
       for (const line of lines) {
-        await connection.execute(`UPDATE products SET qty = qty + ? WHERE id = CAST(? AS UNSIGNED)`, [Number(line.quantity), String(line.productId)]);
+        await connection.query(`UPDATE products SET qty = qty + ? WHERE id = CAST(? AS UNSIGNED)`, [Number(line.quantity), String(line.productId)]);
       }
     }
     await connection.query(`UPDATE orders SET orderStatus = ? WHERE id IN (?)`, [opts.status, lines.map((line) => Number(line.id))]);
     for (const line of lines) {
-      await connection.execute(`INSERT INTO ordertrackhistory (orderId, status, remark) VALUES (?, ?, ?)`, [line.id, opts.status, opts.remark]);
+      await connection.query(`INSERT INTO ordertrackhistory (orderId, status, remark) VALUES (?, ?, ?)`, [line.id, opts.status, opts.remark]);
     }
     await connection.commit();
     return { success: true, status: opts.status };
@@ -679,13 +680,11 @@ async function ownedProduct(sellerId: number, id: number) {
 /** Listes du formulaire d'article : types de produit + catégories/sous-catégories du vendeur (le compte n° 1 voit tout, comme sur le site). */
 export async function listArticleFormOptions(ownerId: number) {
   const types = await query("SELECT id, TRIM(ProductTypeName) AS name FROM ProductType ORDER BY id");
-  const categories = await query(
-    `SELECT c.id, TRIM(c.categoryName) AS name, sc.id AS subcategoryId, TRIM(sc.subcategory) AS subcategoryName
-       FROM category c LEFT JOIN subcategory sc ON sc.categoryid = c.id
-      ${ownerId === 1 ? "" : "WHERE c.adminid = ?"}
-      ORDER BY c.categoryName, sc.subcategory`,
-    ownerId === 1 ? [] : [ownerId],
-  );
+  const sql = (where: string) => `SELECT c.id, TRIM(c.categoryName) AS name, sc.id AS subcategoryId, TRIM(sc.subcategory) AS subcategoryName
+       FROM category c LEFT JOIN subcategory sc ON sc.categoryid = c.id ${where} ORDER BY c.categoryName, sc.subcategory`;
+  let categories = ownerId === 1 ? [] : await query(sql("WHERE c.adminid = ?"), [ownerId]);
+  // Aucune catégorie rattachée à cette boutique (category.adminid) : on propose toutes les catégories, comme avant, plutôt qu'une liste vide.
+  if (ownerId === 1 || !categories.length) categories = await query(sql(""));
   return { types, categories };
 }
 
@@ -726,7 +725,7 @@ export async function createSellerArticle(sellerId: number, input: ArticleInput)
   if (!code) throw new OrderError("INVALID", "Indiquez le code article.");
   await checkedProductType(input.prodtypeId);
   const [img1, img2, img3] = checkedImages(input.images, true);
-  const [result] = await getPool().execute<mysql.ResultSetHeader>(
+  const [result] = await getPool().query<mysql.ResultSetHeader>(
     `INSERT INTO products (adminid, codeProduct, categoryid, subCategory, brand, productCompany, qty, productName, productPrice,
                            productPriceBeforeDiscount, productDescription, productImage1, productImage2, productImage3,
                            shippingCharge, productAvailability, produitObject, prodtypeId, postingDate, updationDate)
@@ -743,7 +742,7 @@ export async function updateSellerArticle(sellerId: number, id: number, input: A
   await checkedProductType(input.prodtypeId);
   const images = checkedImages(input.images, false);
   const imageSql = images.map((name, i) => (name ? `, productImage${i + 1} = ?` : "")).join("");
-  await getPool().execute(
+  await getPool().query(
     `UPDATE products SET productName = ?, productPrice = ?, productPriceBeforeDiscount = ?, qty = ?, categoryid = ?, subCategory = ?,
             productCompany = ?, productDescription = ?, shippingCharge = ?, productAvailability = ?, produitObject = ?, prodtypeId = ?,
             updationDate = NOW()${imageSql} WHERE id = ? AND adminid = ?`,
@@ -759,11 +758,90 @@ export async function deleteSellerArticle(sellerId: number, id: number) {
   await ownedProduct(sellerId, id);
   const used = Number((await query("SELECT COUNT(*) AS c FROM orders WHERE CAST(productId AS UNSIGNED) = ?", [id]))[0]?.c ?? 0);
   if (used > 0) {
-    await getPool().execute("UPDATE products SET productAvailability = 'En rupture de Stock' WHERE id = ? AND adminid = ?", [id, sellerId]);
+    await getPool().query("UPDATE products SET productAvailability = 'En rupture de Stock' WHERE id = ? AND adminid = ?", [id, sellerId]);
     return { deleted: false, archived: true };
   }
-  await getPool().execute("DELETE FROM products WHERE id = ? AND adminid = ?", [id, sellerId]);
+  await getPool().query("DELETE FROM products WHERE id = ? AND adminid = ?", [id, sellerId]);
   return { deleted: true, archived: false };
+}
+
+// --- Catégories et sous-catégories du vendeur ---------------------------------
+
+const cleanName = (value: string) => value.replace(/\s+/g, " ").trim();
+/** Noms nettoyés, sans vide ni doublon (casse ignorée), 255 caractères max (colonnes varchar(255)). */
+const cleanNames = (values: string[] | undefined) => {
+  const seen = new Set<string>(); const out: string[] = [];
+  for (const raw of values ?? []) {
+    const name = cleanName(raw).slice(0, 255);
+    if (name && !seen.has(name.toLowerCase())) { seen.add(name.toLowerCase()); out.push(name); }
+  }
+  return out;
+};
+/** Les tables category / subcategory sont en latin1 : les caractères hors latin (arabe, emoji…) font échouer l'écriture (erreur 1366). */
+const latin1Friendly = (error: unknown): never => {
+  if ((error as { errno?: number })?.errno === 1366) throw new OrderError("INVALID", "Caractères non pris en charge : utilisez des lettres latines (accents acceptés).");
+  throw error;
+};
+
+/** Catégories du vendeur avec leurs sous-catégories (le compte n° 1 voit tout, comme sur le site). */
+export function listSellerOwnCategories(ownerId: number) {
+  return query(
+    `SELECT c.id, TRIM(c.categoryName) AS name, sc.id AS subcategoryId, TRIM(sc.subcategory) AS subcategoryName
+       FROM category c LEFT JOIN subcategory sc ON sc.categoryid = c.id
+      ${ownerId === 1 ? "" : "WHERE c.adminid = ?"}
+      ORDER BY c.categoryName, sc.subcategory`,
+    ownerId === 1 ? [] : [ownerId],
+  );
+}
+
+/** Crée une catégorie, avec ses sous-catégories si on en donne (une seule transaction : tout ou rien). */
+export async function createSellerCategory(ownerId: number, input: { name: string; subcategories?: string[] }) {
+  const name = cleanName(input.name).slice(0, 255);
+  if (name.length < 2) throw new OrderError("INVALID", "Indiquez le nom de la catégorie.");
+  const subs = cleanNames(input.subcategories);
+  const duplicate = await query("SELECT id FROM category WHERE adminid = ? AND LOWER(TRIM(categoryName)) = LOWER(?) LIMIT 1", [ownerId, name]);
+  if (duplicate[0]) throw new OrderError("INVALID", `La catégorie « ${name} » existe déjà : ajoutez-lui des sous-catégories plus bas.`);
+  const connection = await getPool().getConnection();
+  try {
+    await connection.beginTransaction();
+    const [created] = await connection.query<mysql.ResultSetHeader>(
+      "INSERT INTO category (categoryName, categoryDescription, updationDate, adminid) VALUES (?, '', NOW(), ?)", [name, ownerId],
+    );
+    const id = Number(created.insertId);
+    for (const sub of subs) {
+      await connection.query("INSERT INTO subcategory (adminid, categoryid, subcategory, updationDate) VALUES (?, ?, ?, NOW())", [ownerId, id, sub]);
+    }
+    await connection.commit();
+    return { id, subcategories: subs.length };
+  } catch (error) {
+    await connection.rollback();
+    return latin1Friendly(error);
+  } finally {
+    connection.release();
+  }
+}
+
+/** Ajoute des sous-catégories à une catégorie existante du vendeur (celles qui existent déjà sont ignorées). */
+export async function addSellerSubcategories(ownerId: number, categoryId: number, names: string[]) {
+  const category = (await query(`SELECT id, adminid FROM category WHERE id = ? ${ownerId === 1 ? "" : "AND adminid = ?"} LIMIT 1`, ownerId === 1 ? [categoryId] : [categoryId, ownerId]))[0];
+  if (!category) throw new OrderError("NOT_FOUND", "Catégorie introuvable dans votre boutique.");
+  const existing = new Set((await query("SELECT subcategory FROM subcategory WHERE categoryid = ?", [categoryId])).map((row) => cleanName(String(row.subcategory ?? "")).toLowerCase()));
+  const fresh = cleanNames(names).filter((name) => !existing.has(name.toLowerCase()));
+  if (!fresh.length) throw new OrderError("INVALID", "Cette sous-catégorie existe déjà dans cette catégorie.");
+  const connection = await getPool().getConnection();
+  try {
+    await connection.beginTransaction();
+    for (const sub of fresh) {
+      await connection.query("INSERT INTO subcategory (adminid, categoryid, subcategory, updationDate) VALUES (?, ?, ?, NOW())", [Number(category.adminid), categoryId, sub]);
+    }
+    await connection.commit();
+    return { categoryId, added: fresh.length };
+  } catch (error) {
+    await connection.rollback();
+    return latin1Friendly(error);
+  } finally {
+    connection.release();
+  }
 }
 
 // --- Profil vendeur (lecture / modification) ----------------------------------
@@ -793,13 +871,15 @@ export async function updateSellerProfile(sellerId: number, input: SellerProfile
   const fee = Math.max(0, Math.round(input.deliveryFee ?? 0));
   const boutiqueId = shopId ?? sellerId;
   // Le compte vendeur est la ligne table_admin_boutique : c'est elle qui fait foi, et c'est la seule dont l'échec doit bloquer.
-  await getPool().execute(
+  console.log("[updateSellerProfile] début", { sellerId, shopId, boutiqueId });
+  await getPool().query(
     "UPDATE table_admin_boutique SET namestore = ?, description = ?, phone = ?, phone1 = ?, adresse = ?, fraislivraison = ?, updationDate = NOW() WHERE id = ?",
     [fit(input.name, 255), (input.detail ?? "").trim(), fit(input.phone, 125), fit(input.phone1, 125), (input.address ?? "").trim(), fee, boutiqueId],
   );
   // Copie dans `admin` (présentation publique) : colonnes plus courtes (detail 400, phone 45), donc tronquée, et jamais bloquante.
+  console.log("[updateSellerProfile] table_admin_boutique mise à jour");
   try {
-    await getPool().execute("UPDATE admin SET namestore = ?, phone = ?, detail = ? WHERE id = ?", [fit(input.name, 255), fit(input.phone, 45), fit(input.detail, 400), boutiqueId]);
+    await getPool().query("UPDATE admin SET namestore = ?, phone = ?, detail = ? WHERE id = ?", [fit(input.name, 255), fit(input.phone, 45), fit(input.detail, 400), boutiqueId]);
   } catch (error) {
     console.error("[updateSellerProfile] synchronisation admin ignorée", error instanceof Error ? error.message : error);
   }
@@ -820,6 +900,6 @@ export async function updateSellerImage(sellerId: number, input: { base64: strin
     if (code === "CLOUDINARY_NOT_CONFIGURED") throw new OrderError("INVALID", "Envoi d’images non configuré sur le serveur.");
     throw new OrderError("INVALID", "Échec de l’envoi de l’image, réessayez.");
   }
-  await getPool().execute("UPDATE table_admin_boutique SET previewbtq = ? WHERE id = ?", [uploaded.filename, boutiqueId]);
+  await getPool().query("UPDATE table_admin_boutique SET previewbtq = ? WHERE id = ?", [uploaded.filename, boutiqueId]);
   return getSellerProfile(sellerId, shopId);
 }

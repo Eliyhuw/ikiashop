@@ -7,6 +7,7 @@ import { AppFrame, errorText } from "../shared";
 import type { SellerArticle } from "../shared";
 import { B } from "../shared/brand";
 import { Card, Chip, GoldButton, LabeledInput, Loading, T } from "../shared/kit";
+import { WheelPicker } from "../shared/wheel-picker";
 import { trpc } from "@/lib/trpc";
 
 type CategoryRow = { id: number; name: string; subcategoryId: number | null; subcategoryName: string | null };
@@ -123,21 +124,21 @@ export function ArticleFormScreen({ article, onBack, onSaved }: { article: Selle
         {options.isLoading ? <Loading /> : null}
 
         <Card>
-          <T style={{ fontWeight: "800", marginBottom: 8 }}>Type de produit *</T>
-          <ChipRow items={types.map((t) => ({ id: t.id, label: t.name }))} value={typeId} onChange={setTypeId} />
-          <T style={{ fontWeight: "800", marginVertical: 8 }}>Catégorie *</T>
-          <ChipRow items={grouped.map((c) => ({ id: c.id, label: c.name }))} value={categoryId} onChange={(id) => { setCategoryId(id); setSubId(null); }} />
-          {subs.length ? <>
-            <T style={{ fontWeight: "800", marginVertical: 8 }}>Sous-catégorie *</T>
-            <ChipRow items={subs.map((s) => ({ id: s.id, label: s.name }))} value={subId} onChange={setSubId} />
-          </> : null}
+          <View style={{ gap: 14 }}>
+            <WheelPicker label="Type de produit *" items={types.map((t) => ({ id: t.id, label: t.name }))} value={typeId} onChange={setTypeId} />
+            <WheelPicker label="Catégorie *" items={grouped.map((c) => ({ id: c.id, label: c.name }))} value={categoryId} onChange={(id) => { setCategoryId(id); setSubId(null); }} />
+            {categoryId && subs.length
+              ? <WheelPicker key={categoryId} label="Sous-catégorie *" items={subs.map((sc) => ({ id: sc.id, label: sc.name }))} value={subId} onChange={setSubId} />
+              : <T style={{ fontSize: 12 }}>{categoryId ? "Cette catégorie n’a pas de sous-catégorie." : "La sous-catégorie s’affiche après le choix de la catégorie."}</T>}
+          </View>
+          {!options.isLoading && !grouped.length ? <T style={{ fontSize: 12, marginTop: 8 }}>Aucune catégorie trouvée pour cette boutique.</T> : null}
         </Card>
 
-        <LabeledInput label="Nom de l’article *" value={name} onChangeText={setName} placeholder="Entrez le nom de l’article" />
-        <LabeledInput label="Marque de l’article *" value={brand} onChangeText={setBrand} placeholder="Entrez la marque de l’article" />
+        <LabeledInput label="Nom de l’article *" value={name} onChangeText={setName} placeholder="Entrez le nom de l’article" autoComplete="off" />
+        <LabeledInput label="Marque de l’article *" value={brand} onChangeText={setBrand} placeholder="Entrez la marque de l’article" autoComplete="off" />
         {article
           ? <LabeledInput label="Code article" value={code} onChangeText={() => undefined} editable={false} />
-          : <LabeledInput label="Code article * (10 caractères max.)" value={code} onChangeText={(v) => setCode(v.slice(0, 10))} placeholder="Entrez le code article" autoCapitalize="characters" />}
+          : <LabeledInput label="Code article * (10 caractères max.)" value={code} onChangeText={(v) => setCode(v.slice(0, 10))} placeholder="Entrez le code article" autoCapitalize="characters" autoComplete="off" />}
         <LabeledInput label="Quantité de l’article *" value={stock} onChangeText={setStock} keyboardType="numeric" placeholder="Quantité" />
 
         <Card>

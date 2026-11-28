@@ -38,6 +38,8 @@ export function SellerArticlesScreen({ navigate, onEdit, onToast }: { navigate: 
     <AppFrame>
       <ScrollView style={{ flex: 1, backgroundColor: B.bg }} contentContainerStyle={{ padding: 18, paddingBottom: 30 }} showsVerticalScrollIndicator={false}>
         <PageHeader eyebrow="ESPACE VENDEUR" title="Mes articles" subtitle={list.isLoading ? "Chargement…" : `${all.length} article${all.length > 1 ? "s" : ""} au total · ${visible.length} affiché${visible.length > 1 ? "s" : ""}`} />
+        <GoldButton label="Ajouter une catégorie / sous-catégorie" icon="category" outline onPress={() => navigate("sellerCategories")} />
+        <View style={{ height: 10 }} />
         <GoldButton label="Nouvel article" icon="add" onPress={() => onEdit(null)} />
         <View style={{ height: 14 }} />
         <TextInput value={search} onChangeText={setSearch} placeholder="Rechercher un article" placeholderTextColor="rgba(0,0,0,0.45)" style={kit.input} />

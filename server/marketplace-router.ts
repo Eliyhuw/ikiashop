@@ -7,7 +7,10 @@ import { UPLOAD_MIMES } from "./cloudinary";
 import {
   cancelCustomerOrder,
   changeCustomerPassword,
+  addSellerSubcategories,
   createSellerArticle,
+  createSellerCategory,
+  listSellerOwnCategories,
   listArticleFormOptions,
   uploadArticleImage,
   deleteSellerArticle,
@@ -109,6 +112,7 @@ function toTrpcError(error: unknown): never {
   if (error instanceof OrderError) {
     throw new TRPCError({ code: error.code === "ACCOUNT_EXISTS" ? "CONFLICT" : error.code === "NOT_FOUND" ? "NOT_FOUND" : "BAD_REQUEST", message: error.message });
   }
+  console.error("[api] erreur", error instanceof Error ? `${error.message}${(error as { sql?: string }).sql ? ` | SQL: ${(error as { sql?: string }).sql}` : ""}` : error);
   throw error;
 }
 
@@ -299,6 +303,24 @@ export const marketplaceRouter = router({
   sellerArticles: publicProcedure.query(async ({ ctx }) => {
     requireLegacyDb();
     return listSellerArticles(ownerId(requireSession(ctx, "seller")));
+  }),
+  myCategories: publicProcedure.query(async ({ ctx }) => {
+    requireLegacyDb();
+    try { return await listSellerOwnCategories(ownerId(requireSession(ctx, "seller"))); } catch (error) { return toTrpcError(error); }
+  }),
+  createCategory: publicProcedure.input(z.object({
+    name: z.string().trim().min(2, "Nom de catégorie trop court").max(100),
+    subcategories: z.array(z.string().trim().max(100)).max(30).optional(),
+  })).mutation(async ({ input, ctx }) => {
+    requireLegacyDb();
+    try { return await createSellerCategory(ownerId(requireSession(ctx, "seller")), input); } catch (error) { return toTrpcError(error); }
+  }),
+  addSubcategories: publicProcedure.input(z.object({
+    categoryId: z.number().int().positive(),
+    names: z.array(z.string().trim().min(1).max(100)).min(1).max(30),
+  })).mutation(async ({ input, ctx }) => {
+    requireLegacyDb();
+    try { return await addSellerSubcategories(ownerId(requireSession(ctx, "seller")), input.categoryId, input.names); } catch (error) { return toTrpcError(error); }
   }),
   articleFormOptions: publicProcedure.query(async ({ ctx }) => {
     requireLegacyDb();
