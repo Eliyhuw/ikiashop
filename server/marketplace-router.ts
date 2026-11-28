@@ -8,6 +8,8 @@ import {
   cancelCustomerOrder,
   changeCustomerPassword,
   createSellerArticle,
+  listArticleFormOptions,
+  uploadArticleImage,
   deleteSellerArticle,
   getSellerProfile,
   listSellerArticles,
@@ -125,10 +127,14 @@ const articleSchema = z.object({
   categoryId: z.number().int().positive(),
   subcategoryId: z.number().int().min(0).nullish(),
   brand: z.string().trim().max(100).optional(),
-  description: z.string().trim().max(2000).optional(),
-  shippingCharge: z.number().int().min(0).max(100_000).optional(),
+  description: z.string().trim().max(255, "Description trop longue (255 caractères maximum)").optional(), // products.productDescription = varchar(255)
+  shippingCharge: z.number().int().min(0).max(100_000),
   available: z.boolean(),
+  prodtypeId: z.number().int().positive(),
+  offer: z.enum(["En vente", "Liquidation"]),
+  images: z.array(z.string().max(120).nullish()).max(3).optional(),
 });
+const createArticleSchema = articleSchema.extend({ code: z.string().trim().min(1, "Code article requis").max(10, "Code article : 10 caractères maximum") });
 
 export const marketplaceRouter = router({
   health: publicProcedure.query(async () => {
@@ -294,7 +300,18 @@ export const marketplaceRouter = router({
     requireLegacyDb();
     return listSellerArticles(ownerId(requireSession(ctx, "seller")));
   }),
-  createArticle: publicProcedure.input(articleSchema).mutation(async ({ input, ctx }) => {
+  articleFormOptions: publicProcedure.query(async ({ ctx }) => {
+    requireLegacyDb();
+    try { return await listArticleFormOptions(ownerId(requireSession(ctx, "seller"))); } catch (error) { return toTrpcError(error); }
+  }),
+  uploadArticleImage: publicProcedure.input(z.object({
+    base64: z.string().min(100).max(4_200_000).regex(/^[A-Za-z0-9+/]+={0,2}$/, "Image invalide"),
+    mime: z.enum(UPLOAD_MIMES),
+  })).mutation(async ({ input, ctx }) => {
+    requireLegacyDb();
+    try { return await uploadArticleImage(ownerId(requireSession(ctx, "seller")), input); } catch (error) { return toTrpcError(error); }
+  }),
+  createArticle: publicProcedure.input(createArticleSchema).mutation(async ({ input, ctx }) => {
     requireLegacyDb();
     try { return await createSellerArticle(ownerId(requireSession(ctx, "seller")), input); } catch (error) { return toTrpcError(error); }
   }),

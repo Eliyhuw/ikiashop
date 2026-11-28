@@ -30,6 +30,8 @@ export function cloudinaryConfigured() {
 /** Noms produits par le site PHP (ikiaUniqueName) et par ce serveur : "<base>_<8 hex>.<ext>" => stockés sur Cloudinary. */
 const CLOUDINARY_NAME = /^[A-Za-z0-9_-]+_[0-9a-f]{8}\.(jpe?g|png|gif|webp)$/i;
 
+export const isGeneratedImageName = (name: string) => CLOUDINARY_NAME.test(name);
+
 export function cloudinaryUrlFor(filename: string): string | null {
   const c = cfg();
   if (!c || !CLOUDINARY_NAME.test(filename)) return null;

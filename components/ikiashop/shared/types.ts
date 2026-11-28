@@ -23,5 +23,6 @@ export type SellerArticle = {
   id: number; code: string; name: string; brand: string | null; stock: number; price: number; previousPrice: number | null;
   description: string | null; availability: string | null; categoryId: number | null; categoryName: string | null;
   subcategoryId: number | null; subcategoryName: string | null; imageUrl?: string | null;
+  image2Url?: string | null; image3Url?: string | null; prodtypeId?: number | null; offer?: string | null; shippingCharge?: number | null;
 };
 export type SellerProfileData = { id: number; username: string | null; name: string | null; phone: string | null; phone1: string | null; address: string | null; deliveryFee: number | null; detail: string | null; logoUrl?: string | null };

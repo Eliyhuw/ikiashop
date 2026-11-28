@@ -68466,6 +68466,7 @@ function cfg() {
   return cloud && key && secret ? { cloud, key, secret } : null;
 }
 var CLOUDINARY_NAME = /^[A-Za-z0-9_-]+_[0-9a-f]{8}\.(jpe?g|png|gif|webp)$/i;
+var isGeneratedImageName = (name) => CLOUDINARY_NAME.test(name);
 function cloudinaryUrlFor(filename) {
   const c = cfg();
   if (!c || !CLOUDINARY_NAME.test(filename)) return null;
@@ -70236,6 +70237,10 @@ var bcryptjs_default = {
 
 // server/legacy-db.ts
 var pool = null;
+var fit = (value, max) => String(value ?? "").trim().slice(0, max);
+var AVAILABLE = "En Stock";
+var OUT_OF_STOCK = "En rupture de Stock";
+var isUnavailable = (value) => ["indisponible", "en rupture de stock"].includes(String(value ?? "").trim().toLowerCase());
 function env(name) {
   const value = process.env[name];
   return value && value.trim() ? value.trim() : void 0;
@@ -70250,12 +70255,19 @@ function assetUrl(filename, baseOverride) {
   const encoded = clean.split("/").map((part) => encodeURIComponent(part)).join("/");
   return `${base.replace(/\/$/, "")}/${encoded}`;
 }
+function productImageUrl(name) {
+  if (typeof name === "string" && name.trim()) {
+    const cdn = cloudinaryUrlFor(name.trim());
+    if (cdn) return cdn;
+  }
+  return assetUrl(name, env("LEGACY_PRODUCT_ASSET_BASE_URL") || env("LEGACY_ASSET_BASE_URL"));
+}
 function addAssetUrls(row) {
   return {
     ...row,
-    imageUrl: assetUrl(row.image1, env("LEGACY_PRODUCT_ASSET_BASE_URL") || env("LEGACY_ASSET_BASE_URL")),
-    image2Url: assetUrl(row.image2, env("LEGACY_PRODUCT_ASSET_BASE_URL") || env("LEGACY_ASSET_BASE_URL")),
-    image3Url: assetUrl(row.image3, env("LEGACY_PRODUCT_ASSET_BASE_URL") || env("LEGACY_ASSET_BASE_URL")),
+    imageUrl: productImageUrl(row.image1),
+    image2Url: productImageUrl(row.image2),
+    image3Url: productImageUrl(row.image3),
     logoUrl: typeof row.image === "string" && cloudinaryUrlFor(row.image.trim()) || assetUrl(row.image, env("LEGACY_STORE_ASSET_BASE_URL"))
   };
 }
@@ -70338,7 +70350,7 @@ var productSelect = `
          p.shippingCharge AS shippingCharge, p.productAvailability AS availability,
          p.adminid AS sellerId, TRIM(COALESCE(b.namestore, a.namestore, p.brand)) AS sellerName,
          TRIM(COALESCE(b.phone, a.phone)) AS sellerPhone,
-         p.categoryid AS categoryId, TRIM(c.categoryName) AS categoryName,
+         p.categoryid AS categoryId, TRIM(c.categoryName) AS categoryName, p.prodtypeId AS prodtypeId, p.produitObject AS offer,
          p.subCategory AS subcategoryId, TRIM(sc.subcategory) AS subcategoryName
     FROM products p
     LEFT JOIN admin a ON a.id = p.adminid
@@ -70350,7 +70362,7 @@ async function listSellerCatalog(sellerId) {
   return rows.map(addAssetUrls);
 }
 async function listProducts(filters) {
-  const where = ["p.qty > 0", "p.productAvailability <> 'Indisponible'"];
+  const where = ["p.qty > 0", "p.productAvailability NOT IN ('Indisponible', 'En rupture de Stock')"];
   const params = [];
   if (filters.search) {
     where.push("(p.productName LIKE ? OR p.brand LIKE ? OR a.namestore LIKE ? OR b.namestore LIKE ?)");
@@ -70500,7 +70512,7 @@ async function updateCustomer(userId, data) {
   if (email3 && await emailTaken(email3, userId)) throw new OrderError("ACCOUNT_EXISTS", "Cet identifiant (email ou nom) est d\xE9j\xE0 utilis\xE9.");
   await getPool().execute(
     `UPDATE users SET name = ?, email = COALESCE(?, email), contactno = ?, shippingAddress = ?, shippingCity = ?, updationDate = NOW() WHERE id = ?`,
-    [data.name, email3, phone, data.address ?? null, data.city ?? null, userId]
+    [fit(data.name, 255), email3, fit(phone, 200), data.address ? data.address.trim() : null, data.city ? fit(data.city, 255) : null, userId]
   );
   return getCustomer(userId);
 }
@@ -70579,6 +70591,34 @@ function hasPriceColumn() {
   return priceColumnCheck;
 }
 var ORDER_STATUSES = ["en attente", "confirm\xE9e", "en pr\xE9paration", "pr\xEAte", "livr\xE9e", "annul\xE9e"];
+function normalizeStatus(raw) {
+  const key = String(raw ?? "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim().toLowerCase();
+  const known = {
+    "": "en attente",
+    "en attente": "en attente",
+    pending: "en attente",
+    "not processed yet": "en attente",
+    confirmee: "confirm\xE9e",
+    confirmed: "confirm\xE9e",
+    "packed": "confirm\xE9e",
+    "en preparation": "en pr\xE9paration",
+    "in process": "en pr\xE9paration",
+    processing: "en pr\xE9paration",
+    preparing: "en pr\xE9paration",
+    prete: "pr\xEAte",
+    ready: "pr\xEAte",
+    "out for delivery": "pr\xEAte",
+    dispatched: "pr\xEAte",
+    livree: "livr\xE9e",
+    livre: "livr\xE9e",
+    delivered: "livr\xE9e",
+    annulee: "annul\xE9e",
+    annule: "annul\xE9e",
+    cancelled: "annul\xE9e",
+    canceled: "annul\xE9e"
+  };
+  return known[key] ?? "en attente";
+}
 var NEXT_STATUSES = {
   "en attente": ["confirm\xE9e", "annul\xE9e"],
   "confirm\xE9e": ["en pr\xE9paration", "annul\xE9e"],
@@ -70640,7 +70680,7 @@ async function placeOrder(input) {
         [item.productId]
       );
       const product = products[0];
-      if (!product || Number(product.adminid) !== item.sellerId || product.productAvailability === "Indisponible" || Number(product.qty) < item.quantity) {
+      if (!product || Number(product.adminid) !== item.sellerId || isUnavailable(product.productAvailability) || Number(product.qty) < item.quantity) {
         throw new OrderError("UNAVAILABLE", `Article indisponible ou stock insuffisant (n\xB0 ${item.productId})`);
       }
       const [stock] = await connection.execute(`UPDATE products SET qty = qty - ? WHERE id = ? AND qty >= ?`, [item.quantity, item.productId, item.quantity]);
@@ -70685,7 +70725,7 @@ async function groupOrders(rows, keyOf) {
         code: row.code,
         sellerId: row.adminId,
         sellerName: row.sellerName ?? null,
-        status: row.orderStatus,
+        status: normalizeStatus(row.orderStatus),
         orderDate: row.orderDate,
         paymentMethod: row.paymentMethod ?? "livraison",
         customerId: row.userId ?? null,
@@ -70737,9 +70777,9 @@ async function changeOrderStatus(opts) {
     );
     if (!lines.length) throw new OrderError("INVALID", "Commande introuvable");
     for (const line of lines) {
-      const current = line.orderStatus;
+      const current = normalizeStatus(line.orderStatus);
       if (opts.userId && current !== "en attente") throw new OrderError("INVALID", "Cette commande est d\xE9j\xE0 prise en charge : contactez le vendeur pour l'annuler.");
-      if (!NEXT_STATUSES[current]?.includes(opts.status)) throw new OrderError("INVALID", `Passage de \xAB ${current ?? "?"} \xBB \xE0 \xAB ${opts.status} \xBB impossible`);
+      if (!NEXT_STATUSES[current]?.includes(opts.status)) throw new OrderError("INVALID", `Passage de \xAB ${current} \xBB \xE0 \xAB ${opts.status} \xBB impossible`);
     }
     if (opts.status === "annul\xE9e") {
       for (const line of lines) {
@@ -70772,55 +70812,100 @@ async function ownedProduct(sellerId, id) {
   const rows = await query("SELECT id FROM products WHERE id = ? AND adminid = ? LIMIT 1", [id, sellerId]);
   if (!rows[0]) throw new OrderError("NOT_FOUND", "Article introuvable dans votre boutique");
 }
+async function listArticleFormOptions(ownerId2) {
+  const types = await query("SELECT id, TRIM(ProductTypeName) AS name FROM ProductType ORDER BY id");
+  const categories = await query(
+    `SELECT c.id, TRIM(c.categoryName) AS name, sc.id AS subcategoryId, TRIM(sc.subcategory) AS subcategoryName
+       FROM category c LEFT JOIN subcategory sc ON sc.categoryid = c.id
+      ${ownerId2 === 1 ? "" : "WHERE c.adminid = ?"}
+      ORDER BY c.categoryName, sc.subcategory`,
+    ownerId2 === 1 ? [] : [ownerId2]
+  );
+  return { types, categories };
+}
+async function uploadArticleImage(sellerId, input) {
+  try {
+    const uploaded = await uploadImage({ base64: input.base64, mime: input.mime, prefix: `produit-${sellerId}` });
+    return { filename: uploaded.filename };
+  } catch (error46) {
+    const code = error46 instanceof Error ? error46.message : "";
+    if (code === "IMAGE_SIZE") throw new OrderError("INVALID", "Image trop lourde (3 Mo maximum).");
+    if (code === "IMAGE_TYPE") throw new OrderError("INVALID", "Format d\u2019image invalide (JPG, PNG ou WebP).");
+    if (code === "CLOUDINARY_NOT_CONFIGURED") throw new OrderError("INVALID", "Envoi d\u2019images non configur\xE9 sur le serveur.");
+    throw new OrderError("INVALID", "\xC9chec de l\u2019envoi de l\u2019image, r\xE9essayez.");
+  }
+}
+function checkedImages(images, required2) {
+  const list = [0, 1, 2].map((i) => images?.[i] ?? null);
+  if (list.some((name) => name && !isGeneratedImageName(name))) throw new OrderError("INVALID", "Nom de photo invalide, renvoyez la photo.");
+  if (required2 && list.some((name) => !name)) throw new OrderError("INVALID", "Les 3 photos sont obligatoires.");
+  return list;
+}
+async function checkedProductType(id) {
+  const rows = await query("SELECT id FROM ProductType WHERE id = ? LIMIT 1", [id]);
+  if (!rows[0]) throw new OrderError("INVALID", "Type de produit inconnu.");
+}
 async function createSellerArticle(sellerId, input) {
   const seller = (await query(
     "SELECT COALESCE((SELECT TRIM(namestore) FROM table_admin_boutique WHERE id = ?), (SELECT TRIM(namestore) FROM admin WHERE id = ?)) AS name",
     [sellerId, sellerId]
   ))[0];
   if (!seller || !seller.name) throw new OrderError("NOT_FOUND", "Vendeur introuvable");
-  const model = (await query("SELECT produitObject, prodtypeId FROM products WHERE adminid = ? ORDER BY id DESC LIMIT 1", [sellerId]))[0] ?? (await query("SELECT produitObject, prodtypeId FROM products ORDER BY id DESC LIMIT 1"))[0];
-  const code = `ART-${Date.now().toString(36).toUpperCase()}`;
+  const code = fit(input.code, 10);
+  if (!code) throw new OrderError("INVALID", "Indiquez le code article.");
+  await checkedProductType(input.prodtypeId);
+  const [img1, img2, img3] = checkedImages(input.images, true);
   const [result] = await getPool().execute(
     `INSERT INTO products (adminid, codeProduct, categoryid, subCategory, brand, productCompany, qty, productName, productPrice,
                            productPriceBeforeDiscount, productDescription, productImage1, productImage2, productImage3,
-                           shippingCharge, productAvailability, produitObject, prodtypeId, postingDate)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, '', '', '', ?, ?, ?, ?, NOW())`,
+                           shippingCharge, productAvailability, produitObject, prodtypeId, postingDate, updationDate)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NOW(), NOW())`,
     [
       sellerId,
       code,
       input.categoryId,
       input.subcategoryId ?? 0,
-      String(seller.name ?? ""),
-      input.brand ?? "",
+      fit(seller.name, 255),
+      fit(input.brand, 255),
       input.stock,
-      input.name,
+      fit(input.name, 255),
       input.price,
       input.previousPrice && input.previousPrice > input.price ? input.previousPrice : input.price,
-      input.description ?? "",
-      input.shippingCharge ?? 0,
-      input.available ? "En stock" : "Indisponible",
-      String(model?.produitObject ?? ""),
-      Number(model?.prodtypeId ?? 1)
+      fit(input.description, 255),
+      img1,
+      img2,
+      img3,
+      input.shippingCharge,
+      input.available ? AVAILABLE : OUT_OF_STOCK,
+      input.offer,
+      input.prodtypeId
     ]
   );
   return { id: Number(result.insertId), code };
 }
 async function updateSellerArticle(sellerId, id, input) {
   await ownedProduct(sellerId, id);
+  await checkedProductType(input.prodtypeId);
+  const images = checkedImages(input.images, false);
+  const imageSql = images.map((name, i) => name ? `, productImage${i + 1} = ?` : "").join("");
   await getPool().execute(
     `UPDATE products SET productName = ?, productPrice = ?, productPriceBeforeDiscount = ?, qty = ?, categoryid = ?, subCategory = ?,
-            productCompany = ?, productDescription = ?, shippingCharge = COALESCE(?, shippingCharge), productAvailability = ? WHERE id = ? AND adminid = ?`,
+            productCompany = ?, productDescription = ?, shippingCharge = ?, productAvailability = ?, produitObject = ?, prodtypeId = ?,
+            updationDate = NOW()${imageSql} WHERE id = ? AND adminid = ?`,
     [
-      input.name,
+      fit(input.name, 255),
       input.price,
       input.previousPrice && input.previousPrice > input.price ? input.previousPrice : input.price,
       input.stock,
       input.categoryId,
       input.subcategoryId ?? 0,
-      input.brand ?? "",
-      input.description ?? "",
-      input.shippingCharge ?? null,
-      input.available ? "En stock" : "Indisponible",
+      fit(input.brand, 255),
+      fit(input.description, 255),
+      input.shippingCharge,
+      input.available ? AVAILABLE : OUT_OF_STOCK,
+      input.offer,
+      input.prodtypeId,
+      ...images.filter(Boolean),
       id,
       sellerId
     ]
@@ -70831,7 +70916,7 @@ async function deleteSellerArticle(sellerId, id) {
   await ownedProduct(sellerId, id);
   const used = Number((await query("SELECT COUNT(*) AS c FROM orders WHERE CAST(productId AS UNSIGNED) = ?", [id]))[0]?.c ?? 0);
   if (used > 0) {
-    await getPool().execute("UPDATE products SET productAvailability = 'Indisponible' WHERE id = ? AND adminid = ?", [id, sellerId]);
+    await getPool().execute("UPDATE products SET productAvailability = 'En rupture de Stock' WHERE id = ? AND adminid = ?", [id, sellerId]);
     return { deleted: false, archived: true };
   }
   await getPool().execute("DELETE FROM products WHERE id = ? AND adminid = ?", [id, sellerId]);
@@ -70852,20 +70937,18 @@ async function getSellerProfile(sellerId, shopId) {
 }
 async function updateSellerProfile(sellerId, input, shopId) {
   await getSellerProfile(sellerId, shopId);
-  if (shopId) {
-    await getPool().execute(
-      "UPDATE table_admin_boutique SET namestore = ?, description = ?, phone = ?, phone1 = ?, adresse = ?, fraislivraison = ? WHERE id = ?",
-      [input.name, input.detail ?? "", input.phone, input.phone1 ?? "", input.address ?? "", Math.max(0, Math.round(input.deliveryFee ?? 0)), shopId]
-    );
-    await getPool().execute("UPDATE admin SET namestore = ?, phone = ?, detail = ? WHERE id = ?", [input.name, input.phone, input.detail ?? "", shopId]);
-    return getSellerProfile(sellerId, shopId);
-  }
-  await getPool().execute("UPDATE admin SET namestore = ?, phone = ?, detail = ? WHERE id = ?", [input.name, input.phone, input.detail ?? "", sellerId]);
+  const fee = Math.max(0, Math.round(input.deliveryFee ?? 0));
+  const boutiqueId = shopId ?? sellerId;
   await getPool().execute(
-    "UPDATE table_admin_boutique SET namestore = ?, phone = ?, phone1 = ?, adresse = ?, fraislivraison = ? WHERE id = ?",
-    [input.name, input.phone, input.phone1 ?? "", input.address ?? "", Math.max(0, Math.round(input.deliveryFee ?? 0)), sellerId]
+    "UPDATE table_admin_boutique SET namestore = ?, description = ?, phone = ?, phone1 = ?, adresse = ?, fraislivraison = ?, updationDate = NOW() WHERE id = ?",
+    [fit(input.name, 255), (input.detail ?? "").trim(), fit(input.phone, 125), fit(input.phone1, 125), (input.address ?? "").trim(), fee, boutiqueId]
   );
-  return getSellerProfile(sellerId);
+  try {
+    await getPool().execute("UPDATE admin SET namestore = ?, phone = ?, detail = ? WHERE id = ?", [fit(input.name, 255), fit(input.phone, 45), fit(input.detail, 400), boutiqueId]);
+  } catch (error46) {
+    console.error("[updateSellerProfile] synchronisation admin ignor\xE9e", error46 instanceof Error ? error46.message : error46);
+  }
+  return getSellerProfile(sellerId, shopId);
 }
 async function updateSellerImage(sellerId, input, shopId) {
   await getSellerProfile(sellerId, shopId);
@@ -70958,10 +71041,15 @@ var articleSchema = external_exports.object({
   categoryId: external_exports.number().int().positive(),
   subcategoryId: external_exports.number().int().min(0).nullish(),
   brand: external_exports.string().trim().max(100).optional(),
-  description: external_exports.string().trim().max(2e3).optional(),
-  shippingCharge: external_exports.number().int().min(0).max(1e5).optional(),
-  available: external_exports.boolean()
+  description: external_exports.string().trim().max(255, "Description trop longue (255 caract\xE8res maximum)").optional(),
+  // products.productDescription = varchar(255)
+  shippingCharge: external_exports.number().int().min(0).max(1e5),
+  available: external_exports.boolean(),
+  prodtypeId: external_exports.number().int().positive(),
+  offer: external_exports.enum(["En vente", "Liquidation"]),
+  images: external_exports.array(external_exports.string().max(120).nullish()).max(3).optional()
 });
+var createArticleSchema = articleSchema.extend({ code: external_exports.string().trim().min(1, "Code article requis").max(10, "Code article : 10 caract\xE8res maximum") });
 var marketplaceRouter = router({
   health: publicProcedure.query(async () => {
     requireLegacyDb();
@@ -71155,7 +71243,26 @@ var marketplaceRouter = router({
     requireLegacyDb();
     return listSellerArticles(ownerId(requireSession(ctx, "seller")));
   }),
-  createArticle: publicProcedure.input(articleSchema).mutation(async ({ input, ctx }) => {
+  articleFormOptions: publicProcedure.query(async ({ ctx }) => {
+    requireLegacyDb();
+    try {
+      return await listArticleFormOptions(ownerId(requireSession(ctx, "seller")));
+    } catch (error46) {
+      return toTrpcError(error46);
+    }
+  }),
+  uploadArticleImage: publicProcedure.input(external_exports.object({
+    base64: external_exports.string().min(100).max(42e5).regex(/^[A-Za-z0-9+/]+={0,2}$/, "Image invalide"),
+    mime: external_exports.enum(UPLOAD_MIMES)
+  })).mutation(async ({ input, ctx }) => {
+    requireLegacyDb();
+    try {
+      return await uploadArticleImage(ownerId(requireSession(ctx, "seller")), input);
+    } catch (error46) {
+      return toTrpcError(error46);
+    }
+  }),
+  createArticle: publicProcedure.input(createArticleSchema).mutation(async ({ input, ctx }) => {
     requireLegacyDb();
     try {
       return await createSellerArticle(ownerId(requireSession(ctx, "seller")), input);

@@ -8,7 +8,7 @@ import { trpc } from "@/lib/trpc";
 
 const FILTERS = ["Tous", "En stock", "Rupture", "Masqués"] as const;
 const money = (value: number) => `${Number(value).toLocaleString("fr-FR")} DHS`;
-const isHidden = (a: SellerArticle) => (a.availability ?? "") === "Indisponible";
+const isHidden = (a: SellerArticle) => ["indisponible", "en rupture de stock"].includes((a.availability ?? "").trim().toLowerCase());
 
 /** Liste réelle des articles du vendeur (base de données) avec modification et suppression. */
 export function SellerArticlesScreen({ navigate, onEdit, onToast }: { navigate: (screen: Screen) => void; onEdit: (article: SellerArticle | null) => void; onToast: (message: string) => void }) {
