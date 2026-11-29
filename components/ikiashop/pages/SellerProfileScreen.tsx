@@ -2,10 +2,12 @@ import { useEffect, useState } from "react";
 import { Image, ScrollView, View } from "react-native";
 import * as ImagePicker from "expo-image-picker";
 import { ImageManipulator, SaveFormat } from "expo-image-manipulator";
-import { AppFrame, errorText } from "../shared";
+import { AppFrame, DeleteAccountModal, errorText } from "../shared";
 import type { Screen, SellerProfileData } from "../shared";
 import { B } from "../shared/brand";
 import { Card, Empty, GoldButton, LabeledInput, Loading, PageHeader, T } from "../shared/kit";
+import { ContactCard } from "../shared/report";
+import { SegmentedTabs } from "../shared/segmented-tabs";
 import { trpc } from "@/lib/trpc";
 
 const Row = ({ label, value }: { label: string; value?: string | number | null }) => value !== null && value !== undefined && String(value).trim() !== "" ? (
@@ -17,6 +19,8 @@ export function SellerProfileScreen({ navigate, onLogout, onUpdated }: { navigat
   const utils = trpc.useUtils();
   const profile = trpc.marketplace.sellerProfile.useQuery(undefined, { retry: false });
   const data = profile.data as unknown as SellerProfileData | undefined;
+  const [tab, setTab] = useState<"boutique" | "aide" | "compte">("boutique");
+  const [deleteOpen, setDeleteOpen] = useState(false);
   const [editing, setEditing] = useState(false);
   const [name, setName] = useState(""); const [phone, setPhone] = useState(""); const [phone1, setPhone1] = useState("");
   const [address, setAddress] = useState(""); const [detail, setDetail] = useState(""); const [fee, setFee] = useState("");
@@ -28,6 +32,7 @@ export function SellerProfileScreen({ navigate, onLogout, onUpdated }: { navigat
   const save = trpc.marketplace.updateSellerProfile.useMutation({
     onSuccess: (result) => { setEditing(false); void utils.marketplace.sellerProfile.invalidate(); void utils.marketplace.sellers.invalidate(); onUpdated(String((result as unknown as SellerProfileData).name ?? name)); },
   });
+  const deleteAccount = trpc.marketplace.deleteSellerAccount.useMutation({ onSuccess: () => { setDeleteOpen(false); onLogout(); } });
   const submit = () => {
     setFormError(""); save.reset();
     const feeNum = fee.trim() === "" ? 0 : Number(fee.replace(",", "."));
@@ -63,6 +68,8 @@ export function SellerProfileScreen({ navigate, onLogout, onUpdated }: { navigat
     <AppFrame>
       <ScrollView style={{ flex: 1, backgroundColor: B.bg }} contentContainerStyle={{ padding: 18, paddingBottom: 30 }} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
         <PageHeader eyebrow="Espace vendeur" title="Profil de la boutique" />
+        <SegmentedTabs items={[{ id: "boutique", label: "Boutique" }, { id: "aide", label: "Aide" }, { id: "compte", label: "Compte" }]} value={tab} onChange={setTab} />
+        {tab === "boutique" ? <>
         {profile.isLoading ? <Loading /> : null}
         {profile.error ? <Empty text={errorText(profile.error.message)} /> : null}
         {data && !editing ? <>
@@ -92,8 +99,18 @@ export function SellerProfileScreen({ navigate, onLogout, onUpdated }: { navigat
           <GoldButton label={save.isPending ? "Enregistrement…" : "Enregistrer"} icon="check" onPress={submit} disabled={save.isPending} />
           <GoldButton label="Annuler" onPress={() => setEditing(false)} outline />
         </View> : null}
-        <View style={{ height: 22 }} />
-        <GoldButton label="Se déconnecter" icon="logout" onPress={onLogout} outline />
+        </> : null}
+        {tab === "aide" ? <ContactCard role="seller" /> : null}
+        {tab === "compte" ? <>
+          <GoldButton label="Se déconnecter" icon="logout" onPress={onLogout} outline />
+          <View style={{ height: 10 }} />
+          <GoldButton label="Supprimer mon compte" icon="delete-outline" onPress={() => { deleteAccount.reset(); setDeleteOpen(true); }} outline />
+          <T style={{ fontSize: 12, marginTop: 8 }}>La suppression est définitive. Vos articles sont retirés du catalogue.</T>
+        </> : null}
+        <DeleteAccountModal visible={deleteOpen} onClose={() => setDeleteOpen(false)} busy={deleteAccount.isPending}
+          text="Cette action est définitive : votre compte vendeur est supprimé et vos articles disparaissent du catalogue. Les commandes déjà passées restent dans l’historique des clients, sans vos informations personnelles. Vos commandes en cours doivent d’abord être terminées."
+          error={deleteAccount.error ? errorText(deleteAccount.error.message) : undefined}
+          onSubmit={(password) => deleteAccount.mutate({ password })} />
       </ScrollView>
     </AppFrame>
   );

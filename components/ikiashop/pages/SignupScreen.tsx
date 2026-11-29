@@ -6,6 +6,7 @@ import type { Screen } from "../shared";
 import { trpc } from "@/lib/trpc";
 
 /** Création volontaire d'un compte client : écrit dans la table `users` via marketplace.register. */
+import { PrivacyLink } from "../shared/report";
 export function SignupScreen({ navigate, onSignup }: { navigate: (screen: Screen) => void; onSignup: (result: unknown) => void }) {
   const [name, setName] = useState(""); const [phone, setPhone] = useState(""); const [password, setPassword] = useState("");
   const [confirm, setConfirm] = useState(""); const [address, setAddress] = useState(""); const [message, setMessage] = useState("");
@@ -26,6 +27,8 @@ export function SignupScreen({ navigate, onSignup }: { navigate: (screen: Screen
     <Field label="Adresse de livraison (facultatif)" placeholder="Votre adresse" value={address} onChangeText={setAddress} icon="location-on" />
     <Field label="Mot de passe" placeholder="8 caractères minimum" value={password} onChangeText={setPassword} secureTextEntry icon="lock-outline" />
     <Field label="Confirmer le mot de passe" placeholder="Répétez le mot de passe" value={confirm} onChangeText={setConfirm} secureTextEntry icon="lock-outline" />
+    <Text style={s.formIntro}>En créant un compte, vous acceptez notre politique de confidentialité.</Text>
+    <PrivacyLink />
     <PrimaryButton label={register.isPending ? "Création…" : "Créer mon compte"} onPress={submit} icon="arrow-forward" disabled={register.isPending} />
     {message ? <Text style={s.successMessage}>{message}</Text> : null}
     <GhostButton label="J’ai déjà un compte" onPress={() => navigate("login")} />

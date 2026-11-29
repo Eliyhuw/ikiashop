@@ -3,6 +3,7 @@ import { TRPCError } from "@trpc/server";
 import { z } from "zod";
 import { publicProcedure, router } from "./_core/trpc";
 import { ENV } from "./_core/env";
+import { findForbiddenTerm } from "./content-rules";
 import { UPLOAD_MIMES } from "./cloudinary";
 import {
   cancelCustomerOrder,
@@ -13,6 +14,8 @@ import {
   listSellerOwnCategories,
   listArticleFormOptions,
   uploadArticleImage,
+  reportProduct,
+  REPORT_REASONS,
   deleteSellerArticle,
   getSellerProfile,
   listSellerArticles,
@@ -20,6 +23,7 @@ import {
   updateSellerImage,
   updateSellerProfile,
   deleteCustomer,
+  deleteSellerAccount,
   getCustomer,
   getProduct,
   isLegacyDbConfigured,
@@ -114,6 +118,11 @@ function toTrpcError(error: unknown): never {
   }
   console.error("[api] erreur", error instanceof Error ? `${error.message}${(error as { sql?: string }).sql ? ` | SQL: ${(error as { sql?: string }).sql}` : ""}` : error);
   throw error;
+}
+
+function assertAllowedContent(...texts: Array<string | null | undefined>) {
+  const term = findForbiddenTerm(...texts);
+  if (term) throw new TRPCError({ code: "BAD_REQUEST", message: `Cet article ne peut pas être publié : le terme « ${term} » est interdit par les règles de la boutique.` });
 }
 
 const phoneSchema = z.string().trim().min(6).max(30).regex(/^[+\d][\d\s().-]{5,}$/, "Numéro de téléphone invalide");
@@ -247,6 +256,15 @@ export const marketplaceRouter = router({
     const session = requireSession(ctx, "customer");
     try { return await updateCustomer(session.id, input); } catch (error) { return toTrpcError(error); }
   }),
+  deleteSellerAccount: publicProcedure.input(z.object({ password: z.string().min(1).max(128) })).mutation(async ({ input, ctx }) => {
+    requireLegacyDb();
+    const session = requireSession(ctx, "seller");
+    rateLimit(ctx, "login", 20, 15 * 60_000);
+    try {
+      if (!(await deleteSellerAccount(session.id, session.shopId, input.password))) throw new TRPCError({ code: "UNAUTHORIZED", message: "Mot de passe incorrect" });
+      return { success: true };
+    } catch (error) { return toTrpcError(error); }
+  }),
   deleteAccount: publicProcedure.input(z.object({ password: z.string().min(1).max(128) })).mutation(async ({ input, ctx }) => {
     requireLegacyDb();
     const session = requireSession(ctx, "customer");
@@ -326,6 +344,16 @@ export const marketplaceRouter = router({
     requireLegacyDb();
     try { return await listArticleFormOptions(ownerId(requireSession(ctx, "seller"))); } catch (error) { return toTrpcError(error); }
   }),
+  reportProduct: publicProcedure.input(z.object({
+    productId: z.number().int().positive(),
+    reason: z.enum(REPORT_REASONS),
+    comment: z.string().trim().max(300).optional(),
+  })).mutation(async ({ input, ctx }) => {
+    requireLegacyDb();
+    rateLimit(ctx, "report", 10, 60 * 60 * 1000);
+    const session = readSession(ctx.req);
+    try { return await reportProduct({ ...input, customerId: session?.role === "customer" ? session.id : null }); } catch (error) { return toTrpcError(error); }
+  }),
   uploadArticleImage: publicProcedure.input(z.object({
     base64: z.string().min(100).max(4_200_000).regex(/^[A-Za-z0-9+/]+={0,2}$/, "Image invalide"),
     mime: z.enum(UPLOAD_MIMES),
@@ -335,11 +363,13 @@ export const marketplaceRouter = router({
   }),
   createArticle: publicProcedure.input(createArticleSchema).mutation(async ({ input, ctx }) => {
     requireLegacyDb();
+    assertAllowedContent(input.name, input.brand, input.description);
     try { return await createSellerArticle(ownerId(requireSession(ctx, "seller")), input); } catch (error) { return toTrpcError(error); }
   }),
   updateArticle: publicProcedure.input(articleSchema.extend({ id: z.number().int().positive() })).mutation(async ({ input, ctx }) => {
     requireLegacyDb();
     const { id, ...data } = input;
+    assertAllowedContent(data.name, data.brand, data.description);
     try { return await updateSellerArticle(ownerId(requireSession(ctx, "seller")), id, data); } catch (error) { return toTrpcError(error); }
   }),
   deleteArticle: publicProcedure.input(z.object({ id: z.number().int().positive() })).mutation(async ({ input, ctx }) => {

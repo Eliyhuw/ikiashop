@@ -287,8 +287,8 @@ export function EditProfileModal(props: {
 }
 
 /** Suppression du compte : demande le mot de passe. */
-export function DeleteAccountModal({ visible, onClose, onSubmit, busy, error }: {
-  visible: boolean; onClose: () => void; onSubmit: (password: string) => void; busy?: boolean; error?: string;
+export function DeleteAccountModal({ visible, onClose, onSubmit, busy, error, text }: {
+  visible: boolean; onClose: () => void; onSubmit: (password: string) => void; busy?: boolean; error?: string; text?: string;
 }) {
   const [password, setPassword] = useState("");
   const close = () => { setPassword(""); onClose(); };
@@ -297,7 +297,7 @@ export function DeleteAccountModal({ visible, onClose, onSubmit, busy, error }: 
       <View style={st.backdrop}>
         <View style={st.modal}>
           <T style={st.modalTitle}>Supprimer mon compte</T>
-          <T style={st.modalText}>Cette action est définitive : votre profil sera effacé. Vos commandes en cours doivent d’abord être terminées ou annulées.</T>
+          <T style={st.modalText}>{text ?? "Cette action est définitive : votre profil sera effacé. Vos commandes en cours doivent d’abord être terminées ou annulées."}</T>
           <TextInput value={password} onChangeText={setPassword} placeholder="Votre mot de passe" secureTextEntry autoCapitalize="none" style={st.input} placeholderTextColor="rgba(0,0,0,0.5)" />
           {error ? <T style={st.error}>{error}</T> : null}
           <Pressable disabled={!password || busy} onPress={() => onSubmit(password)} style={[st.primary, { backgroundColor: "#8A2F1F" }, (!password || busy) && { opacity: 0.5 }]}>

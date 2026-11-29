@@ -5,6 +5,8 @@ import { AppFrame, OrderGroupCard, ChangePasswordModal, EditProfileModal, Delete
 import type { CustomerInfo, OrderGroup, Screen } from "../shared";
 import { B } from "../shared/brand";
 import { Card, Empty, GoldButton, Loading, PageHeader, T } from "../shared/kit";
+import { ContactCard } from "../shared/report";
+import { SegmentedTabs } from "../shared/segmented-tabs";
 import { trpc } from "@/lib/trpc";
 
 const initials = (name: string) => name.split(/\s+/).filter(Boolean).slice(0, 2).map((part) => part[0]?.toUpperCase()).join("") || "?";
@@ -23,6 +25,7 @@ export function ProfileScreen({ navigate, onLogout, customer, onCustomerUpdated,
   navigate: (screen: Screen) => void; onLogout: () => void; customer: CustomerInfo | null;
   onCustomerUpdated: (customer: CustomerInfo) => void; onAccountDeleted: () => void; cartCount?: number;
 }) {
+  const [tab, setTab] = useState<"profil" | "commandes" | "aide">("profil");
   const [passwordOpen, setPasswordOpen] = useState(false);
   const [passwordOk, setPasswordOk] = useState(false);
   const [editOpen, setEditOpen] = useState(false);
@@ -52,38 +55,48 @@ export function ProfileScreen({ navigate, onLogout, customer, onCustomerUpdated,
     <AppFrame>
       <ScrollView style={{ flex: 1, backgroundColor: B.bg }} contentContainerStyle={{ padding: 18, paddingBottom: 30 }} showsVerticalScrollIndicator={false}>
         <PageHeader eyebrow="Espace client" title="Mon profil" />
-        <Card>
-          <View style={{ flexDirection: "row", alignItems: "center", gap: 14 }}>
-            <View style={{ width: 62, height: 62, backgroundColor: B.gold, alignItems: "center", justifyContent: "center" }}><T style={{ fontSize: 22, fontWeight: "800" }}>{initials(customer.name)}</T></View>
-            <View style={{ flex: 1 }}>
-              <T style={{ fontSize: 19, fontWeight: "800" }}>{customer.name}</T>
-              <T style={{ fontSize: 14 }}>{customer.phone}</T>
-              {customer.email ? <T style={{ fontSize: 13 }} numberOfLines={1}>Identifiant site : {customer.email}</T> : null}
-              {customer.address ? <T style={{ fontSize: 13 }} numberOfLines={2}>{customer.address}{customer.city ? `, ${customer.city}` : ""}</T> : null}
-            </View>
-          </View>
-        </Card>
+        <SegmentedTabs items={[{ id: "profil", label: "Profil" }, { id: "commandes", label: "Commandes" }, { id: "aide", label: "Aide" }]} value={tab} onChange={setTab} />
 
-        <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginTop: 8, marginBottom: 10 }}>
-          <T style={{ fontSize: 18, fontWeight: "800" }}>Commandes en cours ({active.length})</T>
-          <GoldButton label="Actualiser" small onPress={() => void orders.refetch()} />
-        </View>
-        {orders.isLoading ? <Loading /> : null}
-        {orders.error ? <Empty text={errorText(orders.error.message)} /> : null}
-        {!orders.isLoading && !orders.error && active.length === 0 ? <Empty text="Aucune commande en cours." /> : null}
-        {active.map((order) => <OrderGroupCard key={`${order.code}-${order.sellerId}`} order={order} mode="customer" />)}
-        {finished.length ? <>
-          <T style={{ fontSize: 18, fontWeight: "800", marginTop: 8, marginBottom: 10 }}>Historique</T>
-          {finished.map((order) => <OrderGroupCard key={`${order.code}-${order.sellerId}`} order={order} mode="customer" />)}
+        {tab === "profil" ? <>
+          <Card>
+            <View style={{ flexDirection: "row", alignItems: "center", gap: 14 }}>
+              <View style={{ width: 62, height: 62, backgroundColor: B.gold, alignItems: "center", justifyContent: "center" }}><T style={{ fontSize: 22, fontWeight: "800" }}>{initials(customer.name)}</T></View>
+              <View style={{ flex: 1 }}>
+                <T style={{ fontSize: 19, fontWeight: "800" }}>{customer.name}</T>
+                <T style={{ fontSize: 14 }}>{customer.phone}</T>
+                {customer.email ? <T style={{ fontSize: 13 }} numberOfLines={1}>Identifiant site : {customer.email}</T> : null}
+                {customer.address ? <T style={{ fontSize: 13 }} numberOfLines={2}>{customer.address}{customer.city ? `, ${customer.city}` : ""}</T> : null}
+              </View>
+            </View>
+          </Card>
+          <Card style={{ paddingVertical: 4 }}>
+            <SettingsRow icon="edit" label="Modifier mon profil" onPress={() => { updateProfile.reset(); setEditOpen(true); }} />
+            <SettingsRow icon="lock-outline" label="Changer mon mot de passe" onPress={() => { setPasswordOk(false); changePassword.reset(); setPasswordOpen(true); }} />
+          </Card>
+          <GoldButton label="Se déconnecter" icon="logout" onPress={onLogout} outline />
         </> : null}
 
-        <T style={{ fontSize: 18, fontWeight: "800", marginTop: 8, marginBottom: 6 }}>Mon compte</T>
-        <Card style={{ paddingVertical: 4 }}>
-          <SettingsRow icon="edit" label="Modifier mon profil" onPress={() => { updateProfile.reset(); setEditOpen(true); }} />
-          <SettingsRow icon="lock-outline" label="Changer mon mot de passe" onPress={() => { setPasswordOk(false); changePassword.reset(); setPasswordOpen(true); }} />
-          <SettingsRow icon="delete-outline" label="Supprimer mon compte" onPress={() => { deleteAccount.reset(); setDeleteOpen(true); }} />
-        </Card>
-        <GoldButton label="Se déconnecter" icon="logout" onPress={onLogout} outline />
+        {tab === "commandes" ? <>
+          <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginBottom: 10 }}>
+            <T style={{ fontSize: 18, fontWeight: "800" }}>Commandes en cours ({active.length})</T>
+            <GoldButton label="Actualiser" small onPress={() => void orders.refetch()} />
+          </View>
+          {orders.isLoading ? <Loading /> : null}
+          {orders.error ? <Empty text={errorText(orders.error.message)} /> : null}
+          {!orders.isLoading && !orders.error && active.length === 0 ? <Empty text="Aucune commande en cours." /> : null}
+          {active.map((order) => <OrderGroupCard key={`${order.code}-${order.sellerId}`} order={order} mode="customer" />)}
+          {finished.length ? <>
+            <T style={{ fontSize: 18, fontWeight: "800", marginTop: 8, marginBottom: 10 }}>Historique</T>
+            {finished.map((order) => <OrderGroupCard key={`${order.code}-${order.sellerId}`} order={order} mode="customer" />)}
+          </> : null}
+        </> : null}
+
+        {tab === "aide" ? <>
+          <ContactCard role="customer" />
+          <Card style={{ paddingVertical: 4 }}>
+            <SettingsRow icon="delete-outline" label="Supprimer mon compte" onPress={() => { deleteAccount.reset(); setDeleteOpen(true); }} />
+          </Card>
+        </> : null}
 
         <EditProfileModal visible={editOpen} customer={customer} onClose={() => setEditOpen(false)} busy={updateProfile.isPending}
           error={updateProfile.error ? errorText(updateProfile.error.message) : undefined}

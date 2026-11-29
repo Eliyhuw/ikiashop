@@ -8,6 +8,7 @@ import type { SellerArticle } from "../shared";
 import { B } from "../shared/brand";
 import { Card, Chip, GoldButton, LabeledInput, Loading, T } from "../shared/kit";
 import { WheelPicker } from "../shared/wheel-picker";
+import { RulesBox } from "../shared/report";
 import { trpc } from "@/lib/trpc";
 
 type CategoryRow = { id: number; name: string; subcategoryId: number | null; subcategoryName: string | null };
@@ -77,10 +78,12 @@ export function ArticleFormScreen({ article, onBack, onSaved }: { article: Selle
     } catch { setFormError("Impossible de charger cette image."); }
   };
 
+  const [accepted, setAccepted] = useState(false);
   const save = async () => {
     setFormError(""); create.reset(); update.reset(); upload.reset();
     const num = (v: string) => Number(v.trim().replace(",", "."));
     const priceNum = num(price); const previousNum = num(previous); const stockNum = Number(stock); const shipNum = num(shipping);
+    if (!article && !accepted) return setFormError("Acceptez les règles de la boutique pour publier un article.");
     if (!typeId) return setFormError("Choisissez le type de produit.");
     if (!categoryId) return setFormError("Choisissez une catégorie.");
     if (subs.length && !subId) return setFormError("Choisissez une sous-catégorie.");
@@ -163,7 +166,7 @@ export function ArticleFormScreen({ article, onBack, onSaved }: { article: Selle
           <View style={{ flexDirection: "row", gap: 10 }}>
             {photos.map((photo, i) => (
               <Pressable key={i} onPress={() => void pick(i)} disabled={busy} accessibilityRole="button" accessibilityLabel={`Photo ${i + 1}`}
-                style={{ flex: 1, aspectRatio: 1, borderRadius: 12, borderWidth: 1, borderColor: B.text, overflow: "hidden", alignItems: "center", justifyContent: "center", backgroundColor: "#FFF" }}>
+                style={{ flex: 1, aspectRatio: 1, borderWidth: 1, borderColor: B.text, overflow: "hidden", alignItems: "center", justifyContent: "center", backgroundColor: "#FFF" }}>
                 {photo ? <Image source={{ uri: photo.uri }} style={{ width: "100%", height: "100%" }} resizeMode="cover" />
                   : <><MaterialIcons name="add-a-photo" size={26} color={B.text} /><T style={{ fontSize: 12, fontWeight: "700" }}>Photo {i + 1}</T></>}
               </Pressable>
@@ -171,6 +174,15 @@ export function ArticleFormScreen({ article, onBack, onSaved }: { article: Selle
           </View>
           {article ? <T style={{ fontSize: 12, marginTop: 8 }}>Touchez une photo pour la remplacer ; sinon l’actuelle est conservée.</T> : null}
         </Card>
+
+        {!article ? <Card>
+          <T style={{ fontWeight: "800", marginBottom: 6 }}>Règles de la boutique</T>
+          <RulesBox />
+          <Pressable onPress={() => setAccepted((value) => !value)} accessibilityRole="checkbox" accessibilityState={{ checked: accepted }} style={{ flexDirection: "row", alignItems: "center", gap: 8, marginTop: 12 }}>
+            <MaterialIcons name={accepted ? "check-box" : "check-box-outline-blank"} size={24} color={B.text} />
+            <T style={{ flex: 1, fontSize: 14 }}>J’ai lu et j’accepte ces règles</T>
+          </Pressable>
+        </Card> : null}
 
         {formError || apiError ? <T style={{ fontWeight: "700" }}>{formError || errorText(apiError!.message)}</T> : null}
         <GoldButton label={busy ? "Enregistrement…" : article ? "Enregistrer les modifications" : "Insérez"} icon="check" onPress={() => void save()} disabled={busy} />

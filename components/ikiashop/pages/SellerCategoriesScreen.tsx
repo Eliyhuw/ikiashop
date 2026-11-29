@@ -23,7 +23,7 @@ function SubFields({ values, onChange }: { values: string[]; onChange: (next: st
           </View>
           {values.length > 1 ? (
             <Pressable onPress={() => onChange(values.filter((_, j) => j !== i))} accessibilityRole="button" accessibilityLabel="Retirer cette sous-catégorie"
-              style={{ height: 48, width: 44, alignItems: "center", justifyContent: "center", borderWidth: 1, borderColor: B.gold, borderRadius: 12 }}>
+              style={{ height: 48, width: 44, alignItems: "center", justifyContent: "center", borderWidth: 1, borderColor: B.gold}}>
               <MaterialIcons name="delete-outline" size={22} color={B.text} />
             </Pressable>
           ) : null}

@@ -49,7 +49,7 @@ export function WheelPicker<V extends string | number>({ label, items, value, on
   return (
     <View style={{ gap: 6 }}>
       <T style={{ fontWeight: "800" }}>{label}</T>
-      <View style={{ height: ITEM_H * ROWS, borderRadius: 12, borderWidth: 1, borderColor: B.line, backgroundColor: "#FFF", overflow: "hidden" }}>
+      <View style={{ height: ITEM_H * ROWS, borderWidth: 1, borderColor: B.line, backgroundColor: "#FFF", overflow: "hidden" }}>
         <View pointerEvents="none" style={{ position: "absolute", top: ITEM_H * ((ROWS - 1) / 2), left: 0, right: 0, height: ITEM_H, backgroundColor: B.goldSoft, borderTopWidth: 1, borderBottomWidth: 1, borderColor: B.gold }} />
         <ScrollView
           ref={ref}

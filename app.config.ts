@@ -35,7 +35,7 @@ const config: ExpoConfig = {
   scheme: env.scheme,
   userInterfaceStyle: "automatic",
   ios: {
-    supportsTablet: true,
+    supportsTablet: false,
     bundleIdentifier: env.iosBundleId,
     infoPlist: {
       ITSAppUsesNonExemptEncryption: false,
@@ -74,12 +74,8 @@ const config: ExpoConfig = {
     "expo-status-bar",
     "expo-web-browser",
     [
-      "expo-audio",
-      { microphonePermission: "Allow $(PRODUCT_NAME) to access your microphone." },
-    ],
-    [
-      "expo-video",
-      { supportsBackgroundPlayback: true, supportsPictureInPicture: true },
+      "expo-image-picker",
+      { photosPermission: "Ikiashop accède à vos photos pour ajouter les images de vos articles et de votre boutique." },
     ],
     [
       "expo-splash-screen",

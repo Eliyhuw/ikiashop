@@ -14526,7 +14526,7 @@ var require_type_is = __commonJS({
     module2.exports = typeofrequest;
     module2.exports.is = typeis;
     module2.exports.hasBody = hasbody;
-    module2.exports.normalize = normalize;
+    module2.exports.normalize = normalize2;
     module2.exports.match = mimeMatch;
     function typeis(value, types_) {
       var i;
@@ -14546,7 +14546,7 @@ var require_type_is = __commonJS({
       }
       var type;
       for (i = 0; i < types.length; i++) {
-        if (mimeMatch(normalize(type = types[i]), val)) {
+        if (mimeMatch(normalize2(type = types[i]), val)) {
           return type[0] === "+" || type.indexOf("*") !== -1 ? val : type;
         }
       }
@@ -14569,7 +14569,7 @@ var require_type_is = __commonJS({
       var value = req.headers["content-type"];
       return typeis(value, types);
     }
-    function normalize(type) {
+    function normalize2(type) {
       if (typeof type !== "string") {
         return false;
       }
@@ -20241,7 +20241,7 @@ var require_send = __commonJS({
     var util = require("util");
     var extname = path.extname;
     var join = path.join;
-    var normalize = path.normalize;
+    var normalize2 = path.normalize;
     var resolve = path.resolve;
     var sep = path.sep;
     var BYTES_RANGE_REGEXP = /^ *bytes=/;
@@ -20451,7 +20451,7 @@ var require_send = __commonJS({
       var parts;
       if (root !== null) {
         if (path2) {
-          path2 = normalize("." + sep + path2);
+          path2 = normalize2("." + sep + path2);
         }
         if (UP_PATH_REGEXP.test(path2)) {
           debug('malicious path "%s"', path2);
@@ -20459,14 +20459,14 @@ var require_send = __commonJS({
           return res;
         }
         parts = path2.split(sep);
-        path2 = normalize(join(root, path2));
+        path2 = normalize2(join(root, path2));
       } else {
         if (UP_PATH_REGEXP.test(path2)) {
           debug('malicious path "%s"', path2);
           this.error(403);
           return res;
         }
-        parts = normalize(path2).split(sep);
+        parts = normalize2(path2).split(sep);
         path2 = resolve(path2);
       }
       if (containsDotFile(parts)) {
@@ -68450,6 +68450,65 @@ var ENV = {
   isProduction: process.env.NODE_ENV === "production"
 };
 
+// server/content-rules.ts
+var TERMS = [
+  // armes et explosifs
+  "arme a feu",
+  "armes a feu",
+  "pistolet",
+  "revolver",
+  "fusil",
+  "carabine",
+  "kalachnikov",
+  "munition",
+  "munitions",
+  "grenade",
+  "explosif",
+  "explosifs",
+  "dynamite",
+  "poudre a canon",
+  "taser",
+  // drogues
+  "cannabis",
+  "haschich",
+  "hashish",
+  "cocaine",
+  "heroine",
+  "ecstasy",
+  "mdma",
+  "lsd",
+  "methamphetamine",
+  "amphetamine",
+  "opium",
+  "marijuana",
+  "weed",
+  // contenu sexuel
+  "porno",
+  "pornographie",
+  "pornographique",
+  "xxx",
+  "escort",
+  "prostitution",
+  "sextoy",
+  "sex toy",
+  // fraude et contrefaçon
+  "contrefacon",
+  "contrefait",
+  "faux billets",
+  "faux papiers",
+  "faux passeport",
+  "carte bancaire volee",
+  // arabe : drogue, hachich, arme
+  "\u0645\u062E\u062F\u0631\u0627\u062A",
+  "\u062D\u0634\u064A\u0634",
+  "\u0633\u0644\u0627\u062D"
+];
+var normalize = (value) => value.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9\u0600-\u06ff]+/g, " ").trim();
+function findForbiddenTerm(...texts) {
+  const haystack = ` ${normalize(texts.filter(Boolean).join(" "))} `;
+  return TERMS.find((term) => haystack.includes(` ${term} `)) ?? null;
+}
+
 // server/cloudinary.ts
 var import_node_crypto = __toESM(require("node:crypto"));
 var ALLOWED = {
@@ -68487,6 +68546,8 @@ async function uploadImage(opts) {
   const filename = `${base}_${import_node_crypto.default.randomBytes(4).toString("hex")}.${ALLOWED[opts.mime]}`;
   const publicId = `ikia/${filename.replace(/\.[^.]+$/, "")}`;
   const params = { overwrite: "true", public_id: publicId, timestamp: String(Math.floor(Date.now() / 1e3)) };
+  const moderation = process.env.CLOUDINARY_MODERATION?.trim();
+  if (moderation) params.moderation = moderation;
   const toSign = Object.keys(params).sort().map((k) => `${k}=${params[k]}`).join("&");
   const signature = import_node_crypto.default.createHash("sha1").update(toSign + c.secret).digest("hex");
   const form = new FormData();
@@ -68504,6 +68565,7 @@ async function uploadImage(opts) {
     console.error("[cloudinary] upload failed", res.status, json2?.error?.message ?? "");
     throw new Error("CLOUDINARY_UPLOAD_FAILED");
   }
+  if (moderation && json2.moderation?.some((item) => item.status === "rejected")) throw new Error("IMAGE_MODERATED");
   return { filename, url: json2.secure_url ?? cloudinaryUrlFor(filename) ?? "" };
 }
 
@@ -70540,6 +70602,44 @@ async function deleteCustomer(userId, password) {
     connection.release();
   }
 }
+async function deleteSellerAccount(sessionId, shopId, password) {
+  const ownerId2 = shopId ?? sessionId;
+  const table = shopId ? "table_admin_boutique" : "admin";
+  const account = (await query(`SELECT password FROM ${table} WHERE id = ? LIMIT 1`, [ownerId2]))[0];
+  if (typeof account?.password !== "string" || !await verifyPassword(password, account.password)) return false;
+  const statuses = await query("SELECT orderStatus FROM orders WHERE adminId = ? GROUP BY orderStatus", [ownerId2]);
+  if (statuses.some((row) => !["livr\xE9e", "annul\xE9e"].includes(normalizeStatus(row.orderStatus)))) {
+    throw new OrderError("INVALID", "Vous avez des commandes en cours : terminez-les ou annulez-les avant de supprimer votre compte.");
+  }
+  const hasOrders = statuses.length > 0;
+  const connection = await getPool().getConnection();
+  try {
+    await connection.beginTransaction();
+    if (!hasOrders) {
+      await connection.query("DELETE FROM subcategory WHERE adminid = ?", [ownerId2]);
+      await connection.query("DELETE FROM category WHERE adminid = ?", [ownerId2]);
+      await connection.query("DELETE FROM products WHERE adminid = ?", [ownerId2]);
+      await connection.query(`DELETE FROM ${table} WHERE id = ?`, [ownerId2]);
+    } else {
+      await connection.query("UPDATE products SET productAvailability = 'En rupture de Stock', qty = 0, updationDate = NOW() WHERE adminid = ?", [ownerId2]);
+      if (shopId) {
+        await connection.query(
+          "UPDATE table_admin_boutique SET username = CONCAT('supprime-', id), password = '', namestore = 'Compte supprim\xE9', description = '', adresse = '', phone = '', phone1 = NULL, previewbtq = NULL, telegram_chat_id = NULL, updationDate = NOW() WHERE id = ?",
+          [ownerId2]
+        );
+      } else {
+        await connection.query("UPDATE admin SET username = CONCAT('supprime-', id), password = '', namestore = 'Compte supprim\xE9', phone = '', detail = '' WHERE id = ?", [ownerId2]);
+      }
+    }
+    await connection.commit();
+    return true;
+  } catch (error46) {
+    await connection.rollback();
+    throw error46;
+  } finally {
+    connection.release();
+  }
+}
 async function resetCustomerPasswordBySeller(sellerId, code) {
   const rows = await query(
     `SELECT u.id, u.name, u.contactno AS phone FROM orders o JOIN users u ON u.id = o.userId WHERE o.codeOrdre = ? AND o.adminId = ? LIMIT 1`,
@@ -70829,6 +70929,7 @@ async function uploadArticleImage(sellerId, input) {
     const code = error46 instanceof Error ? error46.message : "";
     if (code === "IMAGE_SIZE") throw new OrderError("INVALID", "Image trop lourde (3 Mo maximum).");
     if (code === "IMAGE_TYPE") throw new OrderError("INVALID", "Format d\u2019image invalide (JPG, PNG ou WebP).");
+    if (code === "IMAGE_MODERATED") throw new OrderError("INVALID", "Cette image a \xE9t\xE9 refus\xE9e par le filtre de contenu. Choisissez-en une autre.");
     if (code === "CLOUDINARY_NOT_CONFIGURED") throw new OrderError("INVALID", "Envoi d\u2019images non configur\xE9 sur le serveur.");
     throw new OrderError("INVALID", "\xC9chec de l\u2019envoi de l\u2019image, r\xE9essayez.");
   }
@@ -71033,11 +71134,40 @@ async function updateSellerImage(sellerId, input, shopId) {
     const code = error46 instanceof Error ? error46.message : "";
     if (code === "IMAGE_SIZE") throw new OrderError("INVALID", "Image trop lourde (3 Mo maximum).");
     if (code === "IMAGE_TYPE") throw new OrderError("INVALID", "Format d\u2019image invalide (JPG, PNG ou WebP).");
+    if (code === "IMAGE_MODERATED") throw new OrderError("INVALID", "Cette image a \xE9t\xE9 refus\xE9e par le filtre de contenu. Choisissez-en une autre.");
     if (code === "CLOUDINARY_NOT_CONFIGURED") throw new OrderError("INVALID", "Envoi d\u2019images non configur\xE9 sur le serveur.");
     throw new OrderError("INVALID", "\xC9chec de l\u2019envoi de l\u2019image, r\xE9essayez.");
   }
   await getPool().query("UPDATE table_admin_boutique SET previewbtq = ? WHERE id = ?", [uploaded.filename, boutiqueId]);
   return getSellerProfile(sellerId, shopId);
+}
+var REPORT_REASONS = ["choquant", "illegal", "fausse_annonce", "autre"];
+var reportsTableReady = false;
+async function ensureReportsTable() {
+  if (reportsTableReady) return;
+  await getPool().query(`CREATE TABLE IF NOT EXISTS ikia_signalements (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    product_id INT NOT NULL,
+    seller_id INT NULL,
+    reason VARCHAR(30) NOT NULL,
+    comment VARCHAR(300) NOT NULL DEFAULT '',
+    customer_id INT NULL,
+    status VARCHAR(20) NOT NULL DEFAULT 'nouveau',
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    INDEX idx_signal_product (product_id),
+    INDEX idx_signal_status (status)
+  ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4`);
+  reportsTableReady = true;
+}
+async function reportProduct(input) {
+  const product = (await query("SELECT id, adminid FROM products WHERE id = ? LIMIT 1", [input.productId]))[0];
+  if (!product) throw new OrderError("NOT_FOUND", "Article introuvable");
+  await ensureReportsTable();
+  await getPool().query(
+    "INSERT INTO ikia_signalements (product_id, seller_id, reason, comment, customer_id) VALUES (?, ?, ?, ?, ?)",
+    [input.productId, Number(product.adminid) || null, input.reason, (input.comment ?? "").slice(0, 300), input.customerId ?? null]
+  );
+  return { ok: true };
 }
 
 // server/marketplace-router.ts
@@ -71100,6 +71230,10 @@ function toTrpcError(error46) {
   }
   console.error("[api] erreur", error46 instanceof Error ? `${error46.message}${error46.sql ? ` | SQL: ${error46.sql}` : ""}` : error46);
   throw error46;
+}
+function assertAllowedContent(...texts) {
+  const term = findForbiddenTerm(...texts);
+  if (term) throw new TRPCError({ code: "BAD_REQUEST", message: `Cet article ne peut pas \xEAtre publi\xE9 : le terme \xAB ${term} \xBB est interdit par les r\xE8gles de la boutique.` });
 }
 var phoneSchema = external_exports.string().trim().min(6).max(30).regex(/^[+\d][\d\s().-]{5,}$/, "Num\xE9ro de t\xE9l\xE9phone invalide");
 var itemsSchema = external_exports.array(external_exports.object({
@@ -71248,6 +71382,17 @@ var marketplaceRouter = router({
       return toTrpcError(error46);
     }
   }),
+  deleteSellerAccount: publicProcedure.input(external_exports.object({ password: external_exports.string().min(1).max(128) })).mutation(async ({ input, ctx }) => {
+    requireLegacyDb();
+    const session = requireSession(ctx, "seller");
+    rateLimit(ctx, "login", 20, 15 * 6e4);
+    try {
+      if (!await deleteSellerAccount(session.id, session.shopId, input.password)) throw new TRPCError({ code: "UNAUTHORIZED", message: "Mot de passe incorrect" });
+      return { success: true };
+    } catch (error46) {
+      return toTrpcError(error46);
+    }
+  }),
   deleteAccount: publicProcedure.input(external_exports.object({ password: external_exports.string().min(1).max(128) })).mutation(async ({ input, ctx }) => {
     requireLegacyDb();
     const session = requireSession(ctx, "customer");
@@ -71355,6 +71500,20 @@ var marketplaceRouter = router({
       return toTrpcError(error46);
     }
   }),
+  reportProduct: publicProcedure.input(external_exports.object({
+    productId: external_exports.number().int().positive(),
+    reason: external_exports.enum(REPORT_REASONS),
+    comment: external_exports.string().trim().max(300).optional()
+  })).mutation(async ({ input, ctx }) => {
+    requireLegacyDb();
+    rateLimit(ctx, "report", 10, 60 * 60 * 1e3);
+    const session = readSession(ctx.req);
+    try {
+      return await reportProduct({ ...input, customerId: session?.role === "customer" ? session.id : null });
+    } catch (error46) {
+      return toTrpcError(error46);
+    }
+  }),
   uploadArticleImage: publicProcedure.input(external_exports.object({
     base64: external_exports.string().min(100).max(42e5).regex(/^[A-Za-z0-9+/]+={0,2}$/, "Image invalide"),
     mime: external_exports.enum(UPLOAD_MIMES)
@@ -71368,6 +71527,7 @@ var marketplaceRouter = router({
   }),
   createArticle: publicProcedure.input(createArticleSchema).mutation(async ({ input, ctx }) => {
     requireLegacyDb();
+    assertAllowedContent(input.name, input.brand, input.description);
     try {
       return await createSellerArticle(ownerId(requireSession(ctx, "seller")), input);
     } catch (error46) {
@@ -71377,6 +71537,7 @@ var marketplaceRouter = router({
   updateArticle: publicProcedure.input(articleSchema.extend({ id: external_exports.number().int().positive() })).mutation(async ({ input, ctx }) => {
     requireLegacyDb();
     const { id, ...data } = input;
+    assertAllowedContent(data.name, data.brand, data.description);
     try {
       return await updateSellerArticle(ownerId(requireSession(ctx, "seller")), id, data);
     } catch (error46) {
@@ -71536,12 +71697,78 @@ function createCorsMiddleware(allowedOrigins = trustedExpoWebOrigins(), localApi
   };
 }
 
+// server/privacy-page.ts
+var CONTACT = "eliyhuwyaacub@hotmail.com";
+var privacyPolicyHtml = `<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Politique de confidentialit\xE9 \u2013 Ikiashop</title>
+<style>body{font-family:system-ui,sans-serif;max-width:720px;margin:0 auto;padding:24px;line-height:1.6;color:#000;background:#F6F0E5}h1{font-size:26px}h2{font-size:18px;margin-top:28px}a{color:#000}</style></head>
+<body>
+<h1>Politique de confidentialit\xE9 \u2013 Ikiashop</h1>
+<p>Derni\xE8re mise \xE0 jour : novembre 2026. Ikiashop est une application de marketplace qui met en relation des clients et des boutiques. Cette page explique quelles donn\xE9es sont collect\xE9es et comment elles sont utilis\xE9es.</p>
+
+<h2>Donn\xE9es collect\xE9es</h2>
+<p><strong>Clients :</strong> nom, num\xE9ro de t\xE9l\xE9phone, adresse et ville de livraison, identifiant de connexion, mot de passe (conserv\xE9 sous forme chiffr\xE9e), historique des commandes.</p>
+<p><strong>Vendeurs :</strong> identifiant, mot de passe (chiffr\xE9), nom et pr\xE9sentation de la boutique, t\xE9l\xE9phone, adresse, frais de livraison, photo de la boutique, articles publi\xE9s (textes et photos) et commandes re\xE7ues.</p>
+<p><strong>Signalements :</strong> lorsque vous signalez un article, le motif, votre commentaire \xE9ventuel et la date sont enregistr\xE9s.</p>
+
+<h2>Utilisation</h2>
+<p>Ces donn\xE9es servent uniquement \xE0 cr\xE9er et g\xE9rer votre compte, traiter et livrer les commandes, permettre aux boutiques de publier leurs articles, vous contacter au sujet d\u2019une commande et mod\xE9rer les contenus signal\xE9s. Nous ne faisons aucune publicit\xE9 cibl\xE9e et nous ne vendons pas vos donn\xE9es.</p>
+
+<h2>Partage</h2>
+<p>Quand vous passez commande, la boutique concern\xE9e re\xE7oit votre nom, votre t\xE9l\xE9phone et votre adresse pour pr\xE9parer et livrer la commande. Les photos sont h\xE9berg\xE9es chez un prestataire de stockage d\u2019images, et les donn\xE9es sont stock\xE9es sur des serveurs d\u2019h\xE9bergement. Ces prestataires n\u2019utilisent pas vos donn\xE9es pour leurs propres besoins.</p>
+
+<h2>Suivi</h2>
+<p>L\u2019application n\u2019utilise pas d\u2019outil de suivi publicitaire.</p>
+
+<h2>Conservation et suppression</h2>
+<p>Vous pouvez supprimer votre compte \xE0 tout moment depuis l\u2019application (Profil, onglet Aide ou Compte, \xAB Supprimer mon compte \xBB). Les donn\xE9es du compte sont alors effac\xE9es. Pour une boutique ayant d\xE9j\xE0 re\xE7u des commandes, l\u2019historique de ces commandes est conserv\xE9 sans vos informations personnelles, afin de respecter les obligations de conservation et de ne pas perturber les clients concern\xE9s.</p>
+
+<h2>Vos droits</h2>
+<p>Vous pouvez demander l\u2019acc\xE8s \xE0 vos donn\xE9es, leur correction ou leur suppression, conform\xE9ment \xE0 la loi marocaine n\xB0 09-08 relative \xE0 la protection des personnes physiques \xE0 l\u2019\xE9gard du traitement des donn\xE9es \xE0 caract\xE8re personnel. \xC9crivez-nous \xE0 <a href="mailto:${CONTACT}">${CONTACT}</a>.</p>
+
+<h2>Contenus et signalements</h2>
+<p>Les articles publi\xE9s par les boutiques doivent respecter les r\xE8gles de la plateforme. Vous pouvez signaler un article depuis sa fiche ou nous \xE9crire. Les contenus qui enfreignent les r\xE8gles sont retir\xE9s.</p>
+
+<h2>Enfants</h2>
+<p>L\u2019application ne s\u2019adresse pas aux enfants de moins de 13 ans et ne collecte pas sciemment leurs donn\xE9es.</p>
+
+<h2>Modifications</h2>
+<p>Cette politique peut \xE9voluer ; la date de mise \xE0 jour figure en haut de la page.</p>
+
+<h2>Contact</h2>
+<p><a href="mailto:${CONTACT}">${CONTACT}</a></p>
+</body></html>`;
+var supportPageHtml = `<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Assistance \u2013 Ikiashop</title>
+<style>body{font-family:system-ui,sans-serif;max-width:720px;margin:0 auto;padding:24px;line-height:1.6;color:#000;background:#F6F0E5}h1{font-size:26px}h2{font-size:18px;margin-top:28px}a{color:#000}</style></head>
+<body>
+<h1>Assistance Ikiashop</h1>
+<p>Une question sur une commande, un probl\xE8me de compte ou un contenu \xE0 signaler ? \xC9crivez-nous \xE0 <a href="mailto:${CONTACT}">${CONTACT}</a>. Nous r\xE9pondons en g\xE9n\xE9ral sous 24 heures.</p>
+<h2>Questions fr\xE9quentes</h2>
+<p><strong>Comment suivre ma commande ?</strong> Dans l\u2019application : Profil, onglet Commandes.</p>
+<p><strong>Comment signaler un article ?</strong> Ouvrez la fiche de l\u2019article et touchez \xAB Signaler cet article \xBB.</p>
+<p><strong>Comment supprimer mon compte ?</strong> Profil, onglet Aide (client) ou Compte (vendeur), puis \xAB Supprimer mon compte \xBB.</p>
+<p><strong>J\u2019ai oubli\xE9 mon mot de passe.</strong> Contactez la boutique chez qui vous avez command\xE9, ou \xE9crivez-nous.</p>
+<h2>Confidentialit\xE9</h2>
+<p><a href="/api/privacy">Politique de confidentialit\xE9</a></p>
+</body></html>`;
+
 // server/_core/index.ts
 var app = (0, import_express.default)();
 function setupApp() {
   app.use(createCorsMiddleware());
   app.use(import_express.default.json({ limit: "50mb" }));
   app.use(import_express.default.urlencoded({ limit: "50mb", extended: true }));
+  app.get("/api/privacy", (_req, res) => {
+    res.setHeader("Cache-Control", "public, max-age=3600");
+    res.type("html").send(privacyPolicyHtml);
+  });
+  app.get("/api/support", (_req, res) => {
+    res.setHeader("Cache-Control", "public, max-age=3600");
+    res.type("html").send(supportPageHtml);
+  });
   app.get("/api/health", (_req, res) => {
     res.json({ ok: true, timestamp: Date.now() });
   });

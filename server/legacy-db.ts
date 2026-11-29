@@ -360,6 +360,51 @@ export async function deleteCustomer(userId: number, password: string) {
 }
 
 /**
+ * Suppression du compte vendeur (exigée par Apple, guideline 5.1.1(v)) : mot de passe requis, refusée tant qu'une commande est en cours.
+ * - Aucune commande passée : tout est supprimé (compte, articles, catégories).
+ * - Des commandes existent : elles restent dans l'historique des clients, mais le compte est anonymisé
+ *   (nom, téléphone, adresse, photo effacés ; connexion impossible) et les articles sont retirés du catalogue.
+ */
+export async function deleteSellerAccount(sessionId: number, shopId: number | null | undefined, password: string) {
+  const ownerId = shopId ?? sessionId;
+  const table = shopId ? "table_admin_boutique" : "admin";
+  const account = (await query(`SELECT password FROM ${table} WHERE id = ? LIMIT 1`, [ownerId]))[0];
+  if (typeof account?.password !== "string" || !(await verifyPassword(password, account.password))) return false;
+  const statuses = await query("SELECT orderStatus FROM orders WHERE adminId = ? GROUP BY orderStatus", [ownerId]);
+  if (statuses.some((row) => !["livrée", "annulée"].includes(normalizeStatus(row.orderStatus)))) {
+    throw new OrderError("INVALID", "Vous avez des commandes en cours : terminez-les ou annulez-les avant de supprimer votre compte.");
+  }
+  const hasOrders = statuses.length > 0;
+  const connection = await getPool().getConnection();
+  try {
+    await connection.beginTransaction();
+    if (!hasOrders) {
+      await connection.query("DELETE FROM subcategory WHERE adminid = ?", [ownerId]);
+      await connection.query("DELETE FROM category WHERE adminid = ?", [ownerId]);
+      await connection.query("DELETE FROM products WHERE adminid = ?", [ownerId]);
+      await connection.query(`DELETE FROM ${table} WHERE id = ?`, [ownerId]);
+    } else {
+      await connection.query("UPDATE products SET productAvailability = 'En rupture de Stock', qty = 0, updationDate = NOW() WHERE adminid = ?", [ownerId]);
+      if (shopId) {
+        await connection.query(
+          "UPDATE table_admin_boutique SET username = CONCAT('supprime-', id), password = '', namestore = 'Compte supprimé', description = '', adresse = '', phone = '', phone1 = NULL, previewbtq = NULL, telegram_chat_id = NULL, updationDate = NOW() WHERE id = ?",
+          [ownerId],
+        );
+      } else {
+        await connection.query("UPDATE admin SET username = CONCAT('supprime-', id), password = '', namestore = 'Compte supprimé', phone = '', detail = '' WHERE id = ?", [ownerId]);
+      }
+    }
+    await connection.commit();
+    return true;
+  } catch (error) {
+    await connection.rollback();
+    throw error;
+  } finally {
+    connection.release();
+  }
+}
+
+/**
  * Mot de passe oublié : le vendeur chez qui le client a commandé génère un nouveau mot de passe
  * (affiché une fois au vendeur, qui le transmet au client). Réservé aux clients de ce vendeur.
  */
@@ -697,6 +742,7 @@ export async function uploadArticleImage(sellerId: number, input: { base64: stri
     const code = error instanceof Error ? error.message : "";
     if (code === "IMAGE_SIZE") throw new OrderError("INVALID", "Image trop lourde (3 Mo maximum).");
     if (code === "IMAGE_TYPE") throw new OrderError("INVALID", "Format d’image invalide (JPG, PNG ou WebP).");
+    if (code === "IMAGE_MODERATED") throw new OrderError("INVALID", "Cette image a été refusée par le filtre de contenu. Choisissez-en une autre.");
     if (code === "CLOUDINARY_NOT_CONFIGURED") throw new OrderError("INVALID", "Envoi d’images non configuré sur le serveur.");
     throw new OrderError("INVALID", "Échec de l’envoi de l’image, réessayez.");
   }
@@ -897,9 +943,45 @@ export async function updateSellerImage(sellerId: number, input: { base64: strin
     const code = error instanceof Error ? error.message : "";
     if (code === "IMAGE_SIZE") throw new OrderError("INVALID", "Image trop lourde (3 Mo maximum).");
     if (code === "IMAGE_TYPE") throw new OrderError("INVALID", "Format d’image invalide (JPG, PNG ou WebP).");
+    if (code === "IMAGE_MODERATED") throw new OrderError("INVALID", "Cette image a été refusée par le filtre de contenu. Choisissez-en une autre.");
     if (code === "CLOUDINARY_NOT_CONFIGURED") throw new OrderError("INVALID", "Envoi d’images non configuré sur le serveur.");
     throw new OrderError("INVALID", "Échec de l’envoi de l’image, réessayez.");
   }
   await getPool().query("UPDATE table_admin_boutique SET previewbtq = ? WHERE id = ?", [uploaded.filename, boutiqueId]);
   return getSellerProfile(sellerId, shopId);
+}
+
+
+// --- Signalements d'articles (modération) -------------------------------------
+
+export const REPORT_REASONS = ["choquant", "illegal", "fausse_annonce", "autre"] as const;
+let reportsTableReady = false;
+
+async function ensureReportsTable() {
+  if (reportsTableReady) return;
+  await getPool().query(`CREATE TABLE IF NOT EXISTS ikia_signalements (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    product_id INT NOT NULL,
+    seller_id INT NULL,
+    reason VARCHAR(30) NOT NULL,
+    comment VARCHAR(300) NOT NULL DEFAULT '',
+    customer_id INT NULL,
+    status VARCHAR(20) NOT NULL DEFAULT 'nouveau',
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    INDEX idx_signal_product (product_id),
+    INDEX idx_signal_status (status)
+  ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4`);
+  reportsTableReady = true;
+}
+
+/** Enregistre le signalement d'un article (le client peut être anonyme). */
+export async function reportProduct(input: { productId: number; reason: string; comment?: string; customerId?: number | null }) {
+  const product = (await query("SELECT id, adminid FROM products WHERE id = ? LIMIT 1", [input.productId]))[0];
+  if (!product) throw new OrderError("NOT_FOUND", "Article introuvable");
+  await ensureReportsTable();
+  await getPool().query(
+    "INSERT INTO ikia_signalements (product_id, seller_id, reason, comment, customer_id) VALUES (?, ?, ?, ?, ?)",
+    [input.productId, Number(product.adminid) || null, input.reason, (input.comment ?? "").slice(0, 300), input.customerId ?? null],
+  );
+  return { ok: true };
 }

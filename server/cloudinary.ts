@@ -59,6 +59,9 @@ export async function uploadImage(opts: { base64: string; mime: UploadMime; pref
   const publicId = `ikia/${filename.replace(/\.[^.]+$/, "")}`;
 
   const params: Record<string, string> = { overwrite: "true", public_id: publicId, timestamp: String(Math.floor(Date.now() / 1000)) };
+  // Filtre d'images optionnel : renseigne CLOUDINARY_MODERATION (ex. "aws_rek" ou "webpurify") après avoir activé l'add-on dans Cloudinary.
+  const moderation = process.env.CLOUDINARY_MODERATION?.trim();
+  if (moderation) params.moderation = moderation;
   const toSign = Object.keys(params).sort().map((k) => `${k}=${params[k]}`).join("&");
   const signature = crypto.createHash("sha1").update(toSign + c.secret).digest("hex");
 
@@ -73,10 +76,11 @@ export async function uploadImage(opts: { base64: string; mime: UploadMime; pref
     body: form,
     signal: AbortSignal.timeout(40_000),
   });
-  const json = (await res.json().catch(() => null)) as { public_id?: string; secure_url?: string; error?: { message?: string } } | null;
+  const json = (await res.json().catch(() => null)) as { public_id?: string; secure_url?: string; moderation?: Array<{ status?: string }>; error?: { message?: string } } | null;
   if (!res.ok || !json?.public_id) {
     console.error("[cloudinary] upload failed", res.status, json?.error?.message ?? "");
     throw new Error("CLOUDINARY_UPLOAD_FAILED");
   }
+  if (moderation && json.moderation?.some((item) => item.status === "rejected")) throw new Error("IMAGE_MODERATED");
   return { filename, url: json.secure_url ?? cloudinaryUrlFor(filename) ?? "" };
 }
