@@ -1,6 +1,7 @@
 import { Pressable, StyleSheet, Text as RNText, View } from "react-native";
 import { MaterialIcons } from "@expo/vector-icons";
 import { B } from "./brand";
+import { Pulse } from "./motion";
 import type { IconName, Screen } from "./types";
 
 export type NavMode = "guest" | "customer" | "seller";
@@ -39,7 +40,7 @@ export function AppTabBar({ mode, active, navigate, cartCount = 0 }: { mode: Nav
             onPress={() => navigate(tab.screen)} style={({ pressed, hovered }: { pressed: boolean; hovered?: boolean }) => [st.item, (on || pressed || hovered) && st.itemOn]}>
             <View>
               <MaterialIcons name={tab.icon} size={22} color={on ? B.text : B.onNavy} />
-              {tab.key === "cart" && cartCount > 0 ? <View style={st.badge}><RNText style={st.badgeText}>{cartCount > 9 ? "9+" : cartCount}</RNText></View> : null}
+              {tab.key === "cart" && cartCount > 0 ? <Pulse trigger={cartCount} style={st.badge}><RNText style={st.badgeText}>{cartCount > 9 ? "9+" : cartCount}</RNText></Pulse> : null}
             </View>
             <RNText style={[st.label, on && st.labelOn]} numberOfLines={1}>{tab.label}</RNText>
           </Pressable>

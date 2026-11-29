@@ -9,7 +9,7 @@ export function CustomerHome({ navigate, onProductPress, onCartPress, onOpenSell
     <AppFrame>
       <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={s.scrollContent}>
         <View style={s.topBar}>
-          <View><Text style={s.eyebrow}>BONJOUR</Text><Text style={s.welcomeTitle}>Découvrez <Text style={s.heroAccent}>les essentiels.</Text></Text></View>
+          <View><Text style={s.eyebrow}>Bonjour</Text><Text style={s.welcomeTitle}>Découvrez <Text style={s.heroAccent}>les essentiels.</Text></Text></View>
         </View>
         <View style={s.promoCard}><View style={s.promoCopy}><Text style={s.promoTitle}>10% de réduction</Text><Text style={s.promoSub}>Pour votre première commande</Text><View style={s.promoPill}><Text style={s.promoPillText}>J’en profite</Text></View></View><Text style={s.promoShape}>✦</Text></View>
         <MarketplaceCatalog hideCart onProductPress={onProductPress} onCartPress={onCartPress} onOpenSeller={onOpenSeller} cartCount={cartCount} catalogProducts={catalogProducts} catalogSellers={catalogSellers} />

@@ -5,6 +5,7 @@ import { C } from "./theme";
 import { money } from "./helpers";
 import { s } from "./styles";
 import type { IconName, Product, Screen } from "./types";
+import { PressScale, Scanner } from "./motion";
 
 export function Text({ style, ...props }: TextProps) { return <NativeText {...props} style={[style, { fontFamily: "DM Sans", fontWeight: "400", color: "#000000" }]} />; }
 
@@ -27,7 +28,7 @@ export function BrandMark() { return <View style={s.brandMark}><View style={[s.b
 export function BackButton({ onPress }: { onPress: () => void }) { return <Pressable accessibilityRole="button" accessibilityLabel="Retour" onPress={onPress} style={({ pressed, hovered }) => [s.backButton, (pressed || hovered) && s.primaryHover]}><ButtonIcon name="arrow-back" size={20} /></Pressable>; }
 
 export function PrimaryButton({ label, onPress, icon, dark = false, disabled = false }: { label: string; onPress: () => void; icon?: IconName; dark?: boolean; disabled?: boolean }) {
-  return <Pressable accessibilityRole="button" onPress={onPress} disabled={disabled} style={({ pressed, hovered }) => [s.primaryButton, dark && s.darkButton, disabled && s.disabledButton, (pressed || hovered) && s.primaryHover]}>{icon ? <Icon name={icon} size={18} color="#FFFFFF" /> : null}<ButtonText style={[s.primaryButtonText, dark && s.darkButtonText]}>{label}</ButtonText></Pressable>;
+  return <PressScale accessibilityRole="button" onPress={onPress} disabled={disabled} style={({ pressed, hovered }) => [s.primaryButton, dark && s.darkButton, disabled && s.disabledButton, (pressed || hovered) && s.primaryHover]}>{icon ? <Icon name={icon} size={20} color="#FFFFFF" /> : null}<ButtonText style={[s.primaryButtonText, dark && s.darkButtonText]}>{label}</ButtonText></PressScale>;
 }
 
 export function GhostButton({ label, onPress, icon }: { label: string; onPress: () => void; icon?: IconName }) { return <Pressable accessibilityRole="button" onPress={onPress} style={({ pressed, hovered }) => [s.ghostButton, (pressed || hovered) && s.primaryHover]}>{icon ? <Icon name={icon} size={17} color="#FFFFFF" /> : null}<ButtonText style={s.ghostButtonText}>{label}</ButtonText></Pressable>; }
@@ -36,7 +37,7 @@ export function Field({ label, placeholder, value, onChangeText, secureTextEntry
   return <View style={s.fieldWrap}>{label ? <Text style={s.fieldLabel}>{label}</Text> : null}<View style={s.inputWrap}>{icon ? <Icon name={icon} size={17} color={C.muted} /> : null}<TextInput value={value} onChangeText={onChangeText} placeholder={placeholder} placeholderTextColor="#000000" secureTextEntry={secureTextEntry} style={s.input} autoCapitalize="none" /></View></View>;
 }
 
-export function SearchField({ value, onChangeText, placeholder }: { value: string; onChangeText: (value: string) => void; placeholder: string }) { return <View style={s.searchWrap}><Icon name="search" size={19} color={C.muted} /><TextInput value={value} onChangeText={onChangeText} placeholder={placeholder} placeholderTextColor="#000000" style={s.searchInput} /></View>; }
+export function SearchField({ value, onChangeText, placeholder, scanning = false }: { value: string; onChangeText: (value: string) => void; placeholder: string; scanning?: boolean }) { return <View style={s.searchWrap}><Icon name="search" size={19} color={C.muted} /><TextInput value={value} onChangeText={onChangeText} placeholder={placeholder} placeholderTextColor="#000000" style={[s.searchInput, { outlineStyle: "none", outlineWidth: 0 } as object]} /><Scanner active={scanning} /></View>; }
 
 export function SectionTitle({ title, action, onAction }: { title: string; action?: string; onAction?: () => void }) { return <View style={s.sectionTitleRow}><Text style={s.sectionTitle}>{title}</Text>{action && onAction ? <Pressable onPress={onAction} style={({ pressed, hovered }) => [s.sectionActionButton, (pressed || hovered) && s.primaryHover]}><ButtonText style={s.sectionAction}>{action}</ButtonText></Pressable> : null}</View>; }
 
@@ -48,6 +49,6 @@ export function ScreenHeader({ title, eyebrow, onBack, action }: { title: string
 
 export function AppFrame({ children, bottomNav }: { children: React.ReactNode; bottomNav?: React.ReactNode }) { return <View style={s.appFrame}><View style={s.appContent}>{children}</View>{bottomNav}</View>; }
 
-export function MarketplaceProductCard({ product, onPress }: { product: Product; onPress: () => void }) { return <Pressable onPress={onPress} style={({ pressed }) => [s.marketProductCard, pressed && s.pressed]}><View style={[s.marketProductThumb, { backgroundColor: product.color }]}><ProductImage product={product} style={s.marketProductImage} /><View style={s.stockDot}><Text style={s.stockDotText}>{product.stock} en stock</Text></View></View><View style={s.marketProductBody}><Text style={s.marketProductName} numberOfLines={2}>{product.name}</Text><View style={s.sellerBadge}><Text style={s.sellerBadgeText} numberOfLines={1}>{product.sellerName}</Text></View><Text style={s.marketProductPrice} numberOfLines={1}>{money(product.price)}</Text></View></Pressable>; }
+export function MarketplaceProductCard({ product, onPress, dimmed = false, onHoverChange }: { product: Product; onPress: () => void; dimmed?: boolean; onHoverChange?: (hovered: boolean) => void }) { return <Pressable onPress={onPress} onHoverIn={() => onHoverChange?.(true)} onHoverOut={() => onHoverChange?.(false)} style={({ pressed, hovered }: { pressed: boolean; hovered?: boolean }) => [s.marketProductCard, hovered && s.marketProductCardHover, dimmed && { opacity: 0.72 }, pressed && s.pressed, { transitionProperty: "opacity, box-shadow", transitionDuration: "180ms" } as object]}><View style={[s.marketProductThumb, { backgroundColor: product.color }]}><ProductImage product={product} style={s.marketProductImage} /><View style={s.stockDot}><Text style={s.stockDotText}>{product.stock} en stock</Text></View></View><View style={s.marketProductBody}><Text style={s.marketProductName} numberOfLines={2}>{product.name}</Text><View style={s.sellerBadge}><Text style={s.sellerBadgeText} numberOfLines={1}>{product.sellerName}</Text></View><Text style={s.marketProductPrice} numberOfLines={1}>{money(product.price)}</Text></View></Pressable>; }
 
 

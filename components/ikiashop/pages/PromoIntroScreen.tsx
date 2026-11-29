@@ -8,17 +8,17 @@ const cowrieImage = require("../../../assets/promo/cowrie-hero.jpg");
 
 const slides = [
   {
-    eyebrow: "BIENVENUE SUR IKIASHOP",
+    eyebrow: "Bienvenue sur Ikiashop",
     title: "Le beau vient aussi de près.",
     copy: "Une sélection d’articles singuliers, imaginés par des vendeurs indépendants.",
   },
   {
-    eyebrow: "VOTRE PREMIÈRE COMMANDE",
+    eyebrow: "Votre première commande",
     title: "10% de réduction",
     copy: "Profitez de votre avantage de bienvenue et trouvez votre prochain coup de cœur.",
   },
   {
-    eyebrow: "UN MARCHÉ QUI VOUS RESSEMBLE",
+    eyebrow: "Un marché qui vous ressemble",
     title: "Des histoires à découvrir.",
     copy: "Explorez des boutiques locales, des créations authentiques et des essentiels choisis avec soin.",
   },

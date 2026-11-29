@@ -19,7 +19,7 @@ export function SignupScreen({ navigate, onSignup }: { navigate: (screen: Screen
     register.mutate({ name: name.trim(), phone: phone.trim(), password, address: address.trim() || undefined }, { onSuccess: onSignup, onError: (error) => setMessage(errorText(error.message)) });
   };
   return <AppFrame><KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : undefined} style={s.flex}><ScrollView contentContainerStyle={s.formScroll} keyboardShouldPersistTaps="handled">
-    <ScreenHeader title="Créer un compte" eyebrow="COMPTE CLIENT" onBack={() => navigate("login")} />
+    <ScreenHeader title="Créer un compte" eyebrow="Compte client" onBack={() => navigate("login")} />
     <Text style={s.formIntro}>Votre numéro de téléphone sera votre identifiant de connexion.</Text>
     <Field label="Nom complet" placeholder="Votre nom" value={name} onChangeText={setName} icon="person-outline" />
     <Field label="Téléphone" placeholder="+212 6 00 00 00 00" value={phone} onChangeText={setPhone} icon="phone" />

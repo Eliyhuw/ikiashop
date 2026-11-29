@@ -62,7 +62,7 @@ export function SellerProfileScreen({ navigate, onLogout, onUpdated }: { navigat
   return (
     <AppFrame>
       <ScrollView style={{ flex: 1, backgroundColor: B.bg }} contentContainerStyle={{ padding: 18, paddingBottom: 30 }} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
-        <PageHeader eyebrow="ESPACE VENDEUR" title="Profil de la boutique" />
+        <PageHeader eyebrow="Espace vendeur" title="Profil de la boutique" />
         {profile.isLoading ? <Loading /> : null}
         {profile.error ? <Empty text={errorText(profile.error.message)} /> : null}
         {data && !editing ? <>

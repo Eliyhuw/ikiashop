@@ -13,7 +13,7 @@ export function DashboardScreen({ navigate, orders, sellerName, busy, onStatusCh
   return (
     <AppFrame>
       <ScrollView style={{ flex: 1, backgroundColor: B.bg }} contentContainerStyle={{ padding: 18, paddingBottom: 30 }} showsVerticalScrollIndicator={false}>
-        <PageHeader eyebrow="ESPACE VENDEUR" title={`Bonjour, ${sellerName || "vendeur"}`} subtitle="Voici l’activité de votre boutique aujourd’hui." />
+        <PageHeader eyebrow="Espace vendeur" title={`Bonjour, ${sellerName || "vendeur"}`} subtitle="Voici l’activité de votre boutique aujourd’hui." />
         <View style={{ flexDirection: "row", gap: 10, marginBottom: 12 }}>
           <Card style={{ flex: 1, marginBottom: 0 }}><T style={{ fontSize: 13, fontWeight: "700" }}>Ventes aujourd’hui</T><T style={{ fontSize: 24, fontWeight: "800", marginTop: 4 }}>{sales.toLocaleString("fr-FR")} DHS</T><T style={{ fontSize: 12 }}>Hors commandes annulées</T></Card>
           <Card style={{ flex: 1, marginBottom: 0 }}><T style={{ fontSize: 13, fontWeight: "700" }}>Commandes du jour</T><T style={{ fontSize: 24, fontWeight: "800", marginTop: 4 }}>{today.length}</T><T style={{ fontSize: 12 }}>{active.length} en cours au total</T></Card>

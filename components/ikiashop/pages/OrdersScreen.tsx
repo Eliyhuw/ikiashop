@@ -24,7 +24,7 @@ export function OrdersScreen({ navigate, orders, loading, errorMessage, busy, on
   return (
     <AppFrame>
       <ScrollView style={{ flex: 1, backgroundColor: B.bg }} contentContainerStyle={{ padding: 18, paddingBottom: 30 }} showsVerticalScrollIndicator={false}>
-        <PageHeader eyebrow="SUIVI EN TEMPS RÉEL" title="Commandes" subtitle={`${pending} à confirmer · ${orders.length} au total`} />
+        <PageHeader eyebrow="Suivi en temps réel" title="Commandes" subtitle={`${pending} à confirmer · ${orders.length} au total`} />
         <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8, marginBottom: 12 }}>
           {FILTERS.map((item) => <Chip key={item} label={item} on={filter === item} onPress={() => setFilter(item)} />)}
         </View>

@@ -91,7 +91,7 @@ export function SellerCategoriesScreen({ navigate, onToast }: { navigate: (scree
         <Pressable onPress={() => navigate("sellerArticles")} accessibilityRole="button" style={{ flexDirection: "row", alignItems: "center", gap: 4 }}>
           <MaterialIcons name="arrow-back" size={22} color={B.text} /><T style={{ fontWeight: "700" }}>Mes articles</T>
         </Pressable>
-        <PageHeader eyebrow="ESPACE VENDEUR" title="Catégories" subtitle="Créez une catégorie, avec ou sans sous-catégories." />
+        <PageHeader eyebrow="Espace vendeur" title="Catégories" subtitle="Créez une catégorie, avec ou sans sous-catégories." />
 
         <Card>
           <T style={{ fontWeight: "800", fontSize: 17, marginBottom: 10 }}>Nouvelle catégorie</T>

@@ -71,3 +71,4 @@ Thumbs.db
 # Documents internes (ne pas publier)
 LIVRAISON.md
 verification/
+*.zip

@@ -37,7 +37,7 @@ export function SellerArticlesScreen({ navigate, onEdit, onToast }: { navigate: 
   return (
     <AppFrame>
       <ScrollView style={{ flex: 1, backgroundColor: B.bg }} contentContainerStyle={{ padding: 18, paddingBottom: 30 }} showsVerticalScrollIndicator={false}>
-        <PageHeader eyebrow="ESPACE VENDEUR" title="Mes articles" subtitle={list.isLoading ? "Chargement…" : `${all.length} article${all.length > 1 ? "s" : ""} au total · ${visible.length} affiché${visible.length > 1 ? "s" : ""}`} />
+        <PageHeader eyebrow="Espace vendeur" title="Mes articles" subtitle={list.isLoading ? "Chargement…" : `${all.length} article${all.length > 1 ? "s" : ""} au total · ${visible.length} affiché${visible.length > 1 ? "s" : ""}`} />
         <GoldButton label="Ajouter une catégorie / sous-catégorie" icon="category" outline onPress={() => navigate("sellerCategories")} />
         <View style={{ height: 10 }} />
         <GoldButton label="Nouvel article" icon="add" onPress={() => onEdit(null)} />
@@ -62,9 +62,9 @@ export function SellerArticlesScreen({ navigate, onEdit, onToast }: { navigate: 
                 <T style={{ fontSize: 13 }}>Stock : {a.stock}{a.stock <= 0 ? " · rupture" : ""}{isHidden(a) ? " · masqué" : ""}</T>
               </View>
             </View>
-            <View style={{ flexDirection: "row", gap: 8, marginTop: 12 }}>
-              <View style={{ flex: 1 }}><GoldButton label="Modifier" icon="edit" small onPress={() => onEdit(a)} /></View>
-              <View style={{ flex: 1 }}><GoldButton label="Supprimer" icon="delete-outline" small outline onPress={() => { remove.reset(); setToDelete(a); }} /></View>
+            <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginTop: 14 }}>
+              <View style={{ flex: 1, marginRight: 40 }}><GoldButton label="Modifier" icon="edit" small onPress={() => onEdit(a)} /></View>
+              <View style={{ minWidth: 130 }}><GoldButton label="Supprimer" icon="delete-outline" small outline onPress={() => { remove.reset(); setToDelete(a); }} /></View>
             </View>
           </Card>
         ))}

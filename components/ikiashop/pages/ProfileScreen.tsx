@@ -39,7 +39,7 @@ export function ProfileScreen({ navigate, onLogout, customer, onCustomerUpdated,
     return (
       <AppFrame>
         <ScrollView style={{ flex: 1, backgroundColor: B.bg }} contentContainerStyle={{ padding: 18, gap: 12 }}>
-          <PageHeader eyebrow="ESPACE CLIENT" title="Profil" />
+          <PageHeader eyebrow="Espace client" title="Profil" />
           <Card><T>Connectez-vous pour retrouver vos commandes. Un compte est créé automatiquement à votre première commande.</T></Card>
           <GoldButton label="Se connecter" icon="login" onPress={() => navigate("login")} />
           <GoldButton label="Créer un compte" icon="person-add" onPress={() => navigate("signup")} outline />
@@ -51,7 +51,7 @@ export function ProfileScreen({ navigate, onLogout, customer, onCustomerUpdated,
   return (
     <AppFrame>
       <ScrollView style={{ flex: 1, backgroundColor: B.bg }} contentContainerStyle={{ padding: 18, paddingBottom: 30 }} showsVerticalScrollIndicator={false}>
-        <PageHeader eyebrow="ESPACE CLIENT" title="Mon profil" />
+        <PageHeader eyebrow="Espace client" title="Mon profil" />
         <Card>
           <View style={{ flexDirection: "row", alignItems: "center", gap: 14 }}>
             <View style={{ width: 62, height: 62, backgroundColor: B.gold, alignItems: "center", justifyContent: "center" }}><T style={{ fontSize: 22, fontWeight: "800" }}>{initials(customer.name)}</T></View>

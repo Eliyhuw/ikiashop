@@ -4,6 +4,7 @@ import type { TextInputProps } from "react-native";
 import { MaterialIcons } from "@expo/vector-icons";
 import { B } from "./brand";
 import type { IconName } from "./types";
+import { PressScale } from "./motion";
 
 /** Petits composants communs aux écrans client et vendeur (texte noir, boutons or, fond crème). */
 export function T({ children, style, numberOfLines }: { children?: ReactNode; style?: object; numberOfLines?: number }) {
@@ -13,7 +14,7 @@ export function T({ children, style, numberOfLines }: { children?: ReactNode; st
 export function PageHeader({ eyebrow, title, subtitle }: { eyebrow?: string; title: string; subtitle?: string }) {
   return (
     <View style={{ marginBottom: 14 }}>
-      {eyebrow ? <T style={{ fontSize: 12, fontWeight: "800", letterSpacing: 1 }}>{eyebrow}</T> : null}
+      {eyebrow ? <T style={{ fontSize: 13, fontWeight: "700" }}>{eyebrow}</T> : null}
       <T style={{ fontSize: 28, fontWeight: "800", marginTop: 2 }}>{title}</T>
       {subtitle ? <T style={{ fontSize: 14, marginTop: 2 }}>{subtitle}</T> : null}
     </View>
@@ -22,10 +23,10 @@ export function PageHeader({ eyebrow, title, subtitle }: { eyebrow?: string; tit
 
 export function GoldButton({ label, onPress, icon, disabled, outline, small }: { label: string; onPress: () => void; icon?: IconName; disabled?: boolean; outline?: boolean; small?: boolean }) {
   return (
-    <Pressable onPress={onPress} disabled={disabled} accessibilityRole="button" style={({ pressed }) => [kit.btn, small && kit.btnSmall, outline && kit.btnOutline, (pressed || disabled) && { opacity: disabled ? 0.5 : 0.75 }]}>
+    <PressScale onPress={onPress} disabled={disabled} accessibilityRole="button" style={({ pressed }) => [kit.btn, small && kit.btnSmall, outline && kit.btnOutline, (pressed || disabled) && { opacity: disabled ? 0.5 : 0.8 }]}>
       {icon ? <MaterialIcons name={icon} size={small ? 17 : 20} color={B.text} /> : null}
-      <T style={{ fontWeight: "800", fontSize: small ? 14 : 15 }}>{label}</T>
-    </Pressable>
+      <T style={{ fontWeight: "800", fontSize: small ? 14 : 16 }}>{label}</T>
+    </PressScale>
   );
 }
 
@@ -69,8 +70,8 @@ export function ConfirmModal({ visible, title, text, confirmLabel, busy, onConfi
 }
 
 export const kit = StyleSheet.create({
-  btn: { flexDirection: "row", gap: 8, backgroundColor: B.gold, minHeight: 48, alignItems: "center", justifyContent: "center", paddingHorizontal: 16, borderWidth: 1, borderColor: B.gold },
-  btnSmall: { minHeight: 40, paddingHorizontal: 12 },
+  btn: { flexDirection: "row", gap: 8, backgroundColor: B.gold, minHeight: 56, alignItems: "center", justifyContent: "center", paddingHorizontal: 24, borderWidth: 1, borderColor: B.gold },
+  btnSmall: { minHeight: 44, paddingHorizontal: 18 },
   btnOutline: { backgroundColor: "transparent" },
   card: { backgroundColor: B.card, borderWidth: 1, borderColor: B.line, padding: 14, marginBottom: 12 },
   chip: { borderWidth: 1, borderColor: B.gold, paddingHorizontal: 14, paddingVertical: 8, backgroundColor: "transparent" },
