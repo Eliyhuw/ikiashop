@@ -4,10 +4,10 @@ export const B = {
   card: "#FFFDF8",
   line: "#E2D6BD",
   text: "#000000",
-  gold: "rgb(240, 180, 55)",
-  goldSoft: "rgba(240, 180, 55, 0.22)",
+  gold: "rgb(200, 161, 101)",
+  goldSoft: "rgba(200, 161, 101, 0.22)",
   navy: "rgb(44, 52, 89)",
   navyHover: "rgb(200, 161, 101)",
   onNavy: "#FFFFFF",
-  font: "DM Sans",
+  font: "SFProDisplay-Regular",
 } as const;

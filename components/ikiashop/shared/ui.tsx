@@ -1,15 +1,16 @@
 import React, { useState } from "react";
 import { MaterialIcons } from "@expo/vector-icons";
-import { Image, Pressable, ScrollView, Text as NativeText, type TextProps, TextInput, View } from "react-native";
+import { Image, Pressable, ScrollView, type TextProps, View } from "react-native";
+import { FText as NativeText, FTextInput as TextInput } from "./fonts";
 import { C } from "./theme";
 import { money } from "./helpers";
 import { s } from "./styles";
 import type { IconName, Product, Screen } from "./types";
 import { PressScale, Scanner } from "./motion";
 
-export function Text({ style, ...props }: TextProps) { return <NativeText {...props} style={[style, { fontFamily: "DM Sans", fontWeight: "400", color: "#000000" }]} />; }
+export function Text({ style, ...props }: TextProps) { return <NativeText {...props} style={[style, { fontFamily: "SFProDisplay-Regular", fontWeight: "400", color: "#000000" }]} />; }
 
-export function ButtonText({ style, ...props }: TextProps) { return <NativeText {...props} style={[style, { fontFamily: "DM Sans", fontWeight: "400", color: "#FFFFFF" }]} />; }
+export function ButtonText({ style, ...props }: TextProps) { return <NativeText {...props} style={[style, { fontFamily: "SFProDisplay-Regular", fontWeight: "400", color: "#FFFFFF" }]} />; }
 
 export function Icon({ name, size = 20, color = C.ink }: { name: IconName; size?: number; color?: string }) { return <MaterialIcons name={name} size={size} color={color} />; }
 

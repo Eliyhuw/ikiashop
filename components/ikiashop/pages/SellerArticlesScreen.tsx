@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { Image, ScrollView, TextInput, View } from "react-native";
+import { Image, ScrollView, View } from "react-native";
+import { FTextInput as TextInput } from "../shared/fonts";
 import { AppFrame, errorText } from "../shared";
 import type { Screen, SellerArticle } from "../shared";
 import { B } from "../shared/brand";

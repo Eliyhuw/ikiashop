@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { ScrollView, TextInput, View } from "react-native";
+import { ScrollView, View } from "react-native";
+import { FTextInput as TextInput } from "../shared/fonts";
 import { AppFrame, OrderGroupCard, isActiveOrder } from "../shared";
 import type { OrderGroup, Screen } from "../shared";
 import { B } from "../shared/brand";

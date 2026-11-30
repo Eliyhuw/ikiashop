@@ -17,8 +17,8 @@ type IconName = React.ComponentProps<typeof MaterialIcons>["name"];
 export function ProfileScaffold({ children }: { children: ReactNode }) {
   return (
     <View style={{ flex: 1, backgroundColor: B.bg, overflow: "hidden" }}>
-      <View pointerEvents="none" style={{ position: "absolute", top: -90, right: -70, width: 230, height: 230, borderRadius: 115, backgroundColor: "rgba(240, 180, 55, 0.16)" }} />
-      <View pointerEvents="none" style={{ position: "absolute", top: -30, right: 60, width: 110, height: 110, borderRadius: 55, backgroundColor: "rgba(240, 180, 55, 0.10)" }} />
+      <View pointerEvents="none" style={{ position: "absolute", top: -90, right: -70, width: 230, height: 230, borderRadius: 115, backgroundColor: "rgba(200, 161, 101, 0.16)" }} />
+      <View pointerEvents="none" style={{ position: "absolute", top: -30, right: 60, width: 110, height: 110, borderRadius: 55, backgroundColor: "rgba(200, 161, 101, 0.10)" }} />
       <ScrollView style={{ flex: 1 }} contentContainerStyle={{ padding: 18, paddingBottom: 30 }} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
         {children}
       </ScrollView>

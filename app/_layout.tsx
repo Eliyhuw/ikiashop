@@ -1,8 +1,10 @@
 import "@/global.css";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { useFonts } from "expo-font";
 import { Stack } from "expo-router";
+import { FONT_ASSETS } from "@/components/ikiashop/shared/fonts";
 import { StatusBar } from "expo-status-bar";
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import "react-native-reanimated";
 import { Platform } from "react-native";
@@ -26,14 +28,8 @@ export const unstable_settings = {
 };
 
 export default function RootLayout() {
-  // Web : charge la police DM Sans (sans elle le navigateur affiche une police à empattements).
-  useEffect(() => {
-    if (Platform.OS !== "web" || typeof document === "undefined" || document.getElementById("dm-sans-font")) return;
-    const link = document.createElement("link");
-    link.id = "dm-sans-font"; link.rel = "stylesheet";
-    link.href = "https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700;800&display=swap";
-    document.head.appendChild(link);
-  }, []);
+  // Polices SF Pro Display (fichiers dans assets/fonts) : l'app s'affiche une fois qu'elles sont prêtes.
+  const [fontsLoaded, fontError] = useFonts(FONT_ASSETS);
 
   const initialInsets = initialWindowMetrics?.insets ?? DEFAULT_WEB_INSETS;
   const initialFrame = initialWindowMetrics?.frame ?? DEFAULT_WEB_FRAME;
@@ -69,6 +65,8 @@ export default function RootLayout() {
       },
     };
   }, [initialInsets, initialFrame]);
+
+  if (!fontsLoaded && !fontError) return null;
 
   const content = (
     <GestureHandlerRootView style={{ flex: 1 }}>

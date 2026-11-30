@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { ButtonRow } from "./button-row";
-import { ActivityIndicator, Modal, Pressable, StyleSheet, Text as RNText, TextInput, View } from "react-native";
+import { ActivityIndicator, Modal, Pressable, StyleSheet, View } from "react-native";
+import { FText as RNText, FTextInput as TextInput } from "./fonts";
 import type { TextProps } from "react-native";
 import { MaterialIcons } from "@expo/vector-icons";
 import { B } from "./brand";
@@ -11,7 +12,7 @@ import { fs } from "./responsive";
 
 // Texte avec couleur libre (le composant Text de ui.tsx force le noir).
 function T({ style, ...props }: TextProps) {
-  return <RNText {...props} style={[{ fontFamily: "DM Sans", color: B.text }, style]} />;
+  return <RNText {...props} style={[{ fontFamily: "SFProDisplay-Regular", color: B.text }, style]} />;
 }
 
 export const FINISHED_STATUSES = ["livrée", "annulée"];

@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { ButtonRow } from "./button-row";
-import { ActivityIndicator, Pressable, StyleSheet, Text as RNText, TextInput, View } from "react-native";
+import { ActivityIndicator, Pressable, StyleSheet, View } from "react-native";
+import { FText as RNText, FTextInput as TextInput } from "./fonts";
 import type { TextInputProps } from "react-native";
 import { MaterialIcons } from "@expo/vector-icons";
 import { B } from "./brand";

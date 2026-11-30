@@ -1,4 +1,5 @@
-import { Pressable, StyleSheet, Text as RNText, View } from "react-native";
+import { Pressable, StyleSheet, View } from "react-native";
+import { FText as RNText } from "./fonts";
 import { MaterialIcons } from "@expo/vector-icons";
 import { B } from "./brand";
 import { Pulse } from "./motion";
