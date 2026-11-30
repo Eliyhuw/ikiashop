@@ -3,6 +3,7 @@ import { Pressable, ScrollView, View } from "react-native";
 import type { NativeScrollEvent, NativeSyntheticEvent } from "react-native";
 import { B } from "./brand";
 import { T } from "./kit";
+import { fs } from "./responsive";
 
 export type WheelItem<V> = { id: V; label: string };
 
@@ -65,7 +66,7 @@ export function WheelPicker<V extends string | number>({ label, items, value, on
             <Pressable key={String(item.id ?? "none")} onPress={() => ref.current?.scrollTo({ y: i * ITEM_H, animated: true })}
               accessibilityRole="button" accessibilityState={{ selected: i === index }}
               style={{ height: ITEM_H, alignItems: "center", justifyContent: "center", paddingHorizontal: 12 }}>
-              <T numberOfLines={1} style={{ fontSize: 16, color: TEXT_COLOR, fontWeight: i === index ? WEIGHT_SELECTED : WEIGHT_OTHER }}>{item.label}</T>
+              <T numberOfLines={1} style={{ fontSize: fs(16), color: TEXT_COLOR, fontWeight: i === index ? WEIGHT_SELECTED : WEIGHT_OTHER }}>{item.label}</T>
             </Pressable>
           ))}
         </ScrollView>

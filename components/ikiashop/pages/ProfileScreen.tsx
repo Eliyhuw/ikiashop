@@ -1,25 +1,16 @@
 import { useState } from "react";
-import { Pressable, ScrollView, View } from "react-native";
-import { MaterialIcons } from "@expo/vector-icons";
+import { View } from "react-native";
 import { AppFrame, OrderGroupCard, ChangePasswordModal, EditProfileModal, DeleteAccountModal, isActiveOrder, errorText } from "../shared";
 import type { CustomerInfo, OrderGroup, Screen } from "../shared";
-import { B } from "../shared/brand";
-import { Card, Empty, GoldButton, Loading, PageHeader, T } from "../shared/kit";
+import { Card, Empty, GoldButton, Loading, T } from "../shared/kit";
+import { Breadcrumb, InfoGrid, MUTED, ProfileAvatar, ProfileCard, ProfileScaffold, ProfileTitle } from "../shared/profile-ui";
 import { ContactCard } from "../shared/report";
 import { SegmentedTabs } from "../shared/segmented-tabs";
+import { ButtonRow } from "../shared/button-row";
 import { trpc } from "@/lib/trpc";
+import { fs } from "../shared/responsive";
 
 const initials = (name: string) => name.split(/\s+/).filter(Boolean).slice(0, 2).map((part) => part[0]?.toUpperCase()).join("") || "?";
-
-function SettingsRow({ icon, label, onPress }: { icon: React.ComponentProps<typeof MaterialIcons>["name"]; label: string; onPress: () => void }) {
-  return (
-    <Pressable onPress={onPress} accessibilityRole="button" style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, paddingVertical: 14, opacity: pressed ? 0.6 : 1 })}>
-      <View style={{ width: 38, height: 38, backgroundColor: B.gold, alignItems: "center", justifyContent: "center" }}><MaterialIcons name={icon} size={20} color={B.text} /></View>
-      <T style={{ flex: 1, fontWeight: "700" }}>{label}</T>
-      <MaterialIcons name="chevron-right" size={22} color={B.text} />
-    </Pressable>
-  );
-}
 
 export function ProfileScreen({ navigate, onLogout, customer, onCustomerUpdated, onAccountDeleted, cartCount = 0 }: {
   navigate: (screen: Screen) => void; onLogout: () => void; customer: CustomerInfo | null;
@@ -41,61 +32,68 @@ export function ProfileScreen({ navigate, onLogout, customer, onCustomerUpdated,
   if (!customer) {
     return (
       <AppFrame>
-        <ScrollView style={{ flex: 1, backgroundColor: B.bg }} contentContainerStyle={{ padding: 18, gap: 12 }}>
-          <PageHeader eyebrow="Espace client" title="Profil" />
+        <ProfileScaffold>
+          <Breadcrumb icon="person-outline" label="Espace client" />
+          <ProfileTitle>Profil</ProfileTitle>
           <Card><T>Connectez-vous pour retrouver vos commandes. Un compte est créé automatiquement à votre première commande.</T></Card>
-          <GoldButton label="Se connecter" icon="login" onPress={() => navigate("login")} />
-          <GoldButton label="Créer un compte" icon="person-add" onPress={() => navigate("signup")} outline />
-        </ScrollView>
+          <View style={{ height: 12 }} />
+          <ButtonRow balanced
+            primary={<GoldButton round label="Se connecter" icon="login" onPress={() => navigate("login")} />}
+            secondary={<GoldButton round label="Créer un compte" icon="person-add" onPress={() => navigate("signup")} outline />} />
+        </ProfileScaffold>
       </AppFrame>
     );
   }
 
   return (
     <AppFrame>
-      <ScrollView style={{ flex: 1, backgroundColor: B.bg }} contentContainerStyle={{ padding: 18, paddingBottom: 30 }} showsVerticalScrollIndicator={false}>
-        <PageHeader eyebrow="Espace client" title="Mon profil" />
+      <ProfileScaffold>
+        <Breadcrumb icon="person-outline" label="Espace client" />
+        <ProfileTitle>Mon profil</ProfileTitle>
         <SegmentedTabs items={[{ id: "profil", label: "Profil" }, { id: "commandes", label: "Commandes" }, { id: "aide", label: "Aide" }]} value={tab} onChange={setTab} />
 
         {tab === "profil" ? <>
-          <Card>
-            <View style={{ flexDirection: "row", alignItems: "center", gap: 14 }}>
-              <View style={{ width: 62, height: 62, backgroundColor: B.gold, alignItems: "center", justifyContent: "center" }}><T style={{ fontSize: 22, fontWeight: "800" }}>{initials(customer.name)}</T></View>
+          <ProfileCard>
+            <View style={{ flexDirection: "row", alignItems: "center", gap: 16 }}>
+              <ProfileAvatar initial={initials(customer.name)} />
               <View style={{ flex: 1 }}>
-                <T style={{ fontSize: 19, fontWeight: "800" }}>{customer.name}</T>
-                <T style={{ fontSize: 14 }}>{customer.phone}</T>
-                {customer.email ? <T style={{ fontSize: 13 }} numberOfLines={1}>Identifiant site : {customer.email}</T> : null}
-                {customer.address ? <T style={{ fontSize: 13 }} numberOfLines={2}>{customer.address}{customer.city ? `, ${customer.city}` : ""}</T> : null}
+                <T numberOfLines={2} style={{ fontSize: fs(26), fontWeight: "800" }}>{customer.name}</T>
+                <T numberOfLines={1} style={{ fontSize: fs(14), color: MUTED, marginTop: 2 }}>{customer.email ? `Identifiant : ${customer.email}` : "Compte client"}</T>
               </View>
             </View>
-          </Card>
-          <Card style={{ paddingVertical: 4 }}>
-            <SettingsRow icon="edit" label="Modifier mon profil" onPress={() => { updateProfile.reset(); setEditOpen(true); }} />
-            <SettingsRow icon="lock-outline" label="Changer mon mot de passe" onPress={() => { setPasswordOk(false); changePassword.reset(); setPasswordOpen(true); }} />
-          </Card>
-          <GoldButton label="Se déconnecter" icon="logout" onPress={onLogout} outline />
+            <InfoGrid cells={[
+              { icon: "phone", label: "Téléphone", value: customer.phone },
+              { icon: "receipt-long", label: "Commandes", value: orders.data ? all.length : null },
+              { icon: "place", label: "Adresse", value: customer.address },
+              { icon: "location-city", label: "Ville", value: customer.city },
+            ]} />
+          </ProfileCard>
+          <ButtonRow balanced
+            primary={<GoldButton round label="Modifier mon profil" icon="edit" onPress={() => { updateProfile.reset(); setEditOpen(true); }} />}
+            secondary={<GoldButton round label="Mot de passe" icon="lock-outline" onPress={() => { setPasswordOk(false); changePassword.reset(); setPasswordOpen(true); }} outline />} />
+          <View style={{ height: 12 }} />
+          <ButtonRow balanced
+            primary={<GoldButton round label="Se déconnecter" icon="logout" onPress={onLogout} />}
+            secondary={<GoldButton round label="Supprimer mon compte" icon="delete-outline" onPress={() => { deleteAccount.reset(); setDeleteOpen(true); }} outline />} />
         </> : null}
 
         {tab === "commandes" ? <>
           <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginBottom: 10 }}>
-            <T style={{ fontSize: 18, fontWeight: "800" }}>Commandes en cours ({active.length})</T>
-            <GoldButton label="Actualiser" small onPress={() => void orders.refetch()} />
+            <T style={{ fontSize: fs(18), fontWeight: "800" }}>Commandes en cours ({active.length})</T>
+            <GoldButton round label="Actualiser" small onPress={() => void orders.refetch()} />
           </View>
           {orders.isLoading ? <Loading /> : null}
           {orders.error ? <Empty text={errorText(orders.error.message)} /> : null}
           {!orders.isLoading && !orders.error && active.length === 0 ? <Empty text="Aucune commande en cours." /> : null}
           {active.map((order) => <OrderGroupCard key={`${order.code}-${order.sellerId}`} order={order} mode="customer" />)}
           {finished.length ? <>
-            <T style={{ fontSize: 18, fontWeight: "800", marginTop: 8, marginBottom: 10 }}>Historique</T>
+            <T style={{ fontSize: fs(18), fontWeight: "800", marginTop: 8, marginBottom: 10 }}>Historique</T>
             {finished.map((order) => <OrderGroupCard key={`${order.code}-${order.sellerId}`} order={order} mode="customer" />)}
           </> : null}
         </> : null}
 
         {tab === "aide" ? <>
           <ContactCard role="customer" />
-          <Card style={{ paddingVertical: 4 }}>
-            <SettingsRow icon="delete-outline" label="Supprimer mon compte" onPress={() => { deleteAccount.reset(); setDeleteOpen(true); }} />
-          </Card>
         </> : null}
 
         <EditProfileModal visible={editOpen} customer={customer} onClose={() => setEditOpen(false)} busy={updateProfile.isPending}
@@ -107,7 +105,7 @@ export function ProfileScreen({ navigate, onLogout, customer, onCustomerUpdated,
         <ChangePasswordModal visible={passwordOpen} onClose={() => setPasswordOpen(false)} busy={changePassword.isPending} success={passwordOk}
           error={changePassword.error ? errorText(changePassword.error.message) : undefined}
           onSubmit={(currentPassword, newPassword) => changePassword.mutate({ currentPassword, newPassword })} />
-      </ScrollView>
+      </ProfileScaffold>
     </AppFrame>
   );
 }

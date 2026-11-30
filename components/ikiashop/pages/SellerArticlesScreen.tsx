@@ -5,6 +5,7 @@ import type { Screen, SellerArticle } from "../shared";
 import { B } from "../shared/brand";
 import { Card, Chip, ConfirmModal, Empty, GoldButton, Loading, PageHeader, T, kit } from "../shared/kit";
 import { trpc } from "@/lib/trpc";
+import { fs } from "../shared/responsive";
 
 const FILTERS = ["Tous", "En stock", "Rupture", "Masqués"] as const;
 const money = (value: number) => `${Number(value).toLocaleString("fr-FR")} DHS`;
@@ -38,7 +39,7 @@ export function SellerArticlesScreen({ navigate, onEdit, onToast }: { navigate: 
     <AppFrame>
       <ScrollView style={{ flex: 1, backgroundColor: B.bg }} contentContainerStyle={{ padding: 18, paddingBottom: 30 }} showsVerticalScrollIndicator={false}>
         <PageHeader eyebrow="Espace vendeur" title="Mes articles" subtitle={list.isLoading ? "Chargement…" : `${all.length} article${all.length > 1 ? "s" : ""} au total · ${visible.length} affiché${visible.length > 1 ? "s" : ""}`} />
-        <GoldButton label="Ajouter une catégorie / sous-catégorie" icon="category" outline onPress={() => navigate("sellerCategories")} />
+        <GoldButton label="Ajouter une catégorie / sous-catégorie" icon="add" outline onPress={() => navigate("sellerCategories")} />
         <View style={{ height: 10 }} />
         <GoldButton label="Nouvel article" icon="add" onPress={() => onEdit(null)} />
         <View style={{ height: 14 }} />
@@ -57,9 +58,9 @@ export function SellerArticlesScreen({ navigate, onEdit, onToast }: { navigate: 
               </View>
               <View style={{ flex: 1, gap: 2 }}>
                 <T style={{ fontWeight: "800" }} numberOfLines={2}>{a.name}</T>
-                <T style={{ fontSize: 13 }}>{a.categoryName ?? "Sans catégorie"} · {a.code}</T>
+                <T style={{ fontSize: fs(13) }}>{a.categoryName ?? "Sans catégorie"} · {a.code}</T>
                 <T style={{ fontWeight: "800" }}>{money(a.price)}{a.previousPrice && a.previousPrice > a.price ? `  (avant ${money(a.previousPrice)})` : ""}</T>
-                <T style={{ fontSize: 13 }}>Stock : {a.stock}{a.stock <= 0 ? " · rupture" : ""}{isHidden(a) ? " · masqué" : ""}</T>
+                <T style={{ fontSize: fs(13) }}>Stock : {a.stock}{a.stock <= 0 ? " · rupture" : ""}{isHidden(a) ? " · masqué" : ""}</T>
               </View>
             </View>
             <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginTop: 14 }}>

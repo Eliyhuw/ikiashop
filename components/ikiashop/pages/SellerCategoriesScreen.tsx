@@ -7,6 +7,7 @@ import { B } from "../shared/brand";
 import { Card, Empty, GoldButton, LabeledInput, Loading, PageHeader, T } from "../shared/kit";
 import { WheelPicker } from "../shared/wheel-picker";
 import { trpc } from "@/lib/trpc";
+import { fs } from "../shared/responsive";
 
 type Row = { id: number; name: string; subcategoryId: number | null; subcategoryName: string | null };
 type Group = { id: number; name: string; subs: string[] };
@@ -94,10 +95,10 @@ export function SellerCategoriesScreen({ navigate, onToast }: { navigate: (scree
         <PageHeader eyebrow="Espace vendeur" title="Catégories" subtitle="Créez une catégorie, avec ou sans sous-catégories." />
 
         <Card>
-          <T style={{ fontWeight: "800", fontSize: 17, marginBottom: 10 }}>Nouvelle catégorie</T>
+          <T style={{ fontWeight: "800", fontSize: fs(17), marginBottom: 10 }}>Nouvelle catégorie</T>
           <View style={{ gap: 10 }}>
             <LabeledInput label="Nom de la catégorie *" value={name} onChangeText={setName} placeholder="Ex. Huiles et cosmétiques" autoComplete="off" />
-            <T style={{ fontSize: 13 }}>Sous-catégories (facultatif) : laissez vide pour créer seulement la catégorie.</T>
+            <T style={{ fontSize: fs(13) }}>Sous-catégories (facultatif) : laissez vide pour créer seulement la catégorie.</T>
             <SubFields values={subs} onChange={setSubs} />
             {error1 || create.error ? <T style={{ fontWeight: "700" }}>{error1 || errorText(create.error!.message)}</T> : null}
             <GoldButton label={create.isPending ? "Création…" : subs.some((s) => s.trim()) ? "Créer la catégorie et ses sous-catégories" : "Créer la catégorie"} icon="check" onPress={submitCategory} disabled={create.isPending} />
@@ -105,7 +106,7 @@ export function SellerCategoriesScreen({ navigate, onToast }: { navigate: (scree
         </Card>
 
         <Card>
-          <T style={{ fontWeight: "800", fontSize: 17, marginBottom: 10 }}>Ajouter des sous-catégories à une catégorie existante</T>
+          <T style={{ fontWeight: "800", fontSize: fs(17), marginBottom: 10 }}>Ajouter des sous-catégories à une catégorie existante</T>
           {groups.length ? (
             <View style={{ gap: 10 }}>
               <WheelPicker label="Catégorie *" items={groups.map((g) => ({ id: g.id, label: g.name }))} value={categoryId} onChange={setCategoryId} />
@@ -113,17 +114,17 @@ export function SellerCategoriesScreen({ navigate, onToast }: { navigate: (scree
               {error2 || add.error ? <T style={{ fontWeight: "700" }}>{error2 || errorText(add.error!.message)}</T> : null}
               <GoldButton label={add.isPending ? "Ajout…" : "Ajouter les sous-catégories"} icon="check" onPress={submitSubs} disabled={add.isPending} />
             </View>
-          ) : <T style={{ fontSize: 13 }}>Créez d’abord une catégorie ci-dessus.</T>}
+          ) : <T style={{ fontSize: fs(13) }}>Créez d’abord une catégorie ci-dessus.</T>}
         </Card>
 
-        <T style={{ fontWeight: "800", fontSize: 17, marginTop: 6 }}>Mes catégories</T>
+        <T style={{ fontWeight: "800", fontSize: fs(17), marginTop: 6 }}>Mes catégories</T>
         {mine.isLoading ? <Loading /> : null}
         {mine.error ? <Empty text={errorText(mine.error.message)} /> : null}
         {!mine.isLoading && !mine.error && !groups.length ? <Empty text="Aucune catégorie pour le moment." /> : null}
         {groups.map((g) => (
           <Card key={g.id}>
             <T style={{ fontWeight: "800" }}>{g.name}</T>
-            <T style={{ fontSize: 13, marginTop: 2 }}>{g.subs.length ? g.subs.join(" · ") : "Aucune sous-catégorie"}</T>
+            <T style={{ fontSize: fs(13), marginTop: 2 }}>{g.subs.length ? g.subs.join(" · ") : "Aucune sous-catégorie"}</T>
           </Card>
         ))}
       </ScrollView>

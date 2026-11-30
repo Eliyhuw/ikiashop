@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { ButtonRow } from "../shared/button-row";
 import { KeyboardAvoidingView, Platform, ScrollView } from "react-native";
 import { Text, PrimaryButton, GhostButton, Field, ScreenHeader, AppFrame, errorText } from "../shared";
 import { s } from "../shared";
@@ -29,8 +30,7 @@ export function SignupScreen({ navigate, onSignup }: { navigate: (screen: Screen
     <Field label="Confirmer le mot de passe" placeholder="Répétez le mot de passe" value={confirm} onChangeText={setConfirm} secureTextEntry icon="lock-outline" />
     <Text style={s.formIntro}>En créant un compte, vous acceptez notre politique de confidentialité.</Text>
     <PrivacyLink />
-    <PrimaryButton label={register.isPending ? "Création…" : "Créer mon compte"} onPress={submit} icon="arrow-forward" disabled={register.isPending} />
     {message ? <Text style={s.successMessage}>{message}</Text> : null}
-    <GhostButton label="J’ai déjà un compte" onPress={() => navigate("login")} />
+    <ButtonRow balanced primary={<PrimaryButton label={register.isPending ? "Création…" : "Créer mon compte"} onPress={submit} icon="arrow-forward" disabled={register.isPending} />} secondary={<GhostButton label="Se connecter" onPress={() => navigate("login")} />} />
   </ScrollView></KeyboardAvoidingView></AppFrame>;
 }

@@ -8,8 +8,10 @@ import type { SellerArticle } from "../shared";
 import { B } from "../shared/brand";
 import { Card, Chip, GoldButton, LabeledInput, Loading, T } from "../shared/kit";
 import { WheelPicker } from "../shared/wheel-picker";
+import { ButtonRow } from "../shared/button-row";
 import { RulesBox } from "../shared/report";
 import { trpc } from "@/lib/trpc";
+import { fs } from "../shared/responsive";
 
 type CategoryRow = { id: number; name: string; subcategoryId: number | null; subcategoryName: string | null };
 type TypeRow = { id: number; name: string };
@@ -123,7 +125,7 @@ export function ArticleFormScreen({ article, onBack, onSaved }: { article: Selle
         <Pressable onPress={onBack} accessibilityRole="button" style={{ flexDirection: "row", alignItems: "center", gap: 4 }}>
           <MaterialIcons name="arrow-back" size={22} color={B.text} /><T style={{ fontWeight: "700" }}>Mes articles</T>
         </Pressable>
-        <T style={{ fontSize: 26, fontWeight: "800" }}>{article ? "Modifier l’article" : "Insérez un article"}</T>
+        <T style={{ fontSize: fs(26), fontWeight: "800" }}>{article ? "Modifier l’article" : "Insérez un article"}</T>
         {options.isLoading ? <Loading /> : null}
 
         <Card>
@@ -132,9 +134,9 @@ export function ArticleFormScreen({ article, onBack, onSaved }: { article: Selle
             <WheelPicker label="Catégorie *" items={grouped.map((c) => ({ id: c.id, label: c.name }))} value={categoryId} onChange={(id) => { setCategoryId(id); setSubId(null); }} />
             {categoryId && subs.length
               ? <WheelPicker key={categoryId} label="Sous-catégorie *" items={subs.map((sc) => ({ id: sc.id, label: sc.name }))} value={subId} onChange={setSubId} />
-              : <T style={{ fontSize: 12 }}>{categoryId ? "Cette catégorie n’a pas de sous-catégorie." : "La sous-catégorie s’affiche après le choix de la catégorie."}</T>}
+              : <T style={{ fontSize: fs(12) }}>{categoryId ? "Cette catégorie n’a pas de sous-catégorie." : "La sous-catégorie s’affiche après le choix de la catégorie."}</T>}
           </View>
-          {!options.isLoading && !grouped.length ? <T style={{ fontSize: 12, marginTop: 8 }}>Aucune catégorie trouvée pour cette boutique.</T> : null}
+          {!options.isLoading && !grouped.length ? <T style={{ fontSize: fs(12), marginTop: 8 }}>Aucune catégorie trouvée pour cette boutique.</T> : null}
         </Card>
 
         <LabeledInput label="Nom de l’article *" value={name} onChangeText={setName} placeholder="Entrez le nom de l’article" autoComplete="off" />
@@ -168,11 +170,11 @@ export function ArticleFormScreen({ article, onBack, onSaved }: { article: Selle
               <Pressable key={i} onPress={() => void pick(i)} disabled={busy} accessibilityRole="button" accessibilityLabel={`Photo ${i + 1}`}
                 style={{ flex: 1, aspectRatio: 1, borderWidth: 1, borderColor: B.text, overflow: "hidden", alignItems: "center", justifyContent: "center", backgroundColor: "#FFF" }}>
                 {photo ? <Image source={{ uri: photo.uri }} style={{ width: "100%", height: "100%" }} resizeMode="cover" />
-                  : <><MaterialIcons name="add-a-photo" size={26} color={B.text} /><T style={{ fontSize: 12, fontWeight: "700" }}>Photo {i + 1}</T></>}
+                  : <><MaterialIcons name="add-a-photo" size={26} color={B.text} /><T style={{ fontSize: fs(12), fontWeight: "700" }}>Photo {i + 1}</T></>}
               </Pressable>
             ))}
           </View>
-          {article ? <T style={{ fontSize: 12, marginTop: 8 }}>Touchez une photo pour la remplacer ; sinon l’actuelle est conservée.</T> : null}
+          {article ? <T style={{ fontSize: fs(12), marginTop: 8 }}>Touchez une photo pour la remplacer ; sinon l’actuelle est conservée.</T> : null}
         </Card>
 
         {!article ? <Card>
@@ -180,13 +182,14 @@ export function ArticleFormScreen({ article, onBack, onSaved }: { article: Selle
           <RulesBox />
           <Pressable onPress={() => setAccepted((value) => !value)} accessibilityRole="checkbox" accessibilityState={{ checked: accepted }} style={{ flexDirection: "row", alignItems: "center", gap: 8, marginTop: 12 }}>
             <MaterialIcons name={accepted ? "check-box" : "check-box-outline-blank"} size={24} color={B.text} />
-            <T style={{ flex: 1, fontSize: 14 }}>J’ai lu et j’accepte ces règles</T>
+            <T style={{ flex: 1, fontSize: fs(14) }}>J’ai lu et j’accepte ces règles</T>
           </Pressable>
         </Card> : null}
 
         {formError || apiError ? <T style={{ fontWeight: "700" }}>{formError || errorText(apiError!.message)}</T> : null}
-        <GoldButton label={busy ? "Enregistrement…" : article ? "Enregistrer les modifications" : "Insérez"} icon="check" onPress={() => void save()} disabled={busy} />
-        <GoldButton label="Annuler" onPress={onBack} outline />
+        <ButtonRow
+          primary={<GoldButton label={busy ? "Enregistrement…" : article ? "Enregistrer" : "Insérez"} icon="check" onPress={() => void save()} disabled={busy} />}
+          secondary={<GoldButton label="Annuler" onPress={onBack} outline />} />
       </ScrollView>
     </AppFrame>
   );

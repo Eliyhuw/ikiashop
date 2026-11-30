@@ -4,6 +4,7 @@ import { AppFrame, OrderGroupCard, isActiveOrder } from "../shared";
 import type { OrderGroup, Screen } from "../shared";
 import { B } from "../shared/brand";
 import { Chip, Empty, GoldButton, Loading, PageHeader, T, kit } from "../shared/kit";
+import { fs } from "../shared/responsive";
 
 const FILTERS = ["Toutes", "En attente", "En cours", "Terminées"] as const;
 
@@ -34,7 +35,7 @@ export function OrdersScreen({ navigate, orders, loading, errorMessage, busy, on
         {visible.map((order) => <OrderGroupCard key={order.code} order={order} mode="seller" busy={busy} onStatusChange={onStatusChange} />)}
         {!loading && !errorMessage && visible.length === 0 ? <Empty text="Aucune commande dans ce filtre." /> : null}
         <GoldButton label="Actualiser" icon="refresh" small outline onPress={onRefresh} />
-        <T style={{ textAlign: "center", fontSize: 12, marginTop: 8 }}>Actualisation automatique toutes les 15 s</T>
+        <T style={{ textAlign: "center", fontSize: fs(12), marginTop: 8 }}>Actualisation automatique toutes les 15 s</T>
         <View style={{ height: 8 }} />
       </ScrollView>
     </AppFrame>

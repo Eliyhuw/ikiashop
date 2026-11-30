@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { ButtonRow } from "./button-row";
 import { ActivityIndicator, Modal, Pressable, StyleSheet, Text as RNText, TextInput, View } from "react-native";
 import type { TextProps } from "react-native";
 import { MaterialIcons } from "@expo/vector-icons";
@@ -6,6 +7,7 @@ import { B } from "./brand";
 import { money } from "./helpers";
 import { trpc } from "@/lib/trpc";
 import type { CustomerInfo, NewCredentials, OrderGroup } from "./types";
+import { fs } from "./responsive";
 
 // Texte avec couleur libre (le composant Text de ui.tsx force le noir).
 function T({ style, ...props }: TextProps) {
@@ -53,6 +55,7 @@ export function errorText(message: string) {
     const issues = JSON.parse(message);
     if (Array.isArray(issues) && issues[0]?.message) return String(issues[0].message);
   } catch { /* message déjà lisible */ }
+  if (/No procedure found/i.test(message)) return "Le serveur n’est pas à jour (route introuvable). Redéployez l’API puis relancez l’app.";
   return message;
 }
 
@@ -117,12 +120,20 @@ export function OrderGroupCard({ order, mode, onStatusChange, busy }: {
 
       {mode === "seller" && next.length ? (
         <View style={st.actions}>
-          {next.map((status) => (
-            <Pressable key={status} disabled={busy} onPress={() => onStatusChange?.(order.code, status)}
-              style={[st.actionBtn, status === "annulée" && st.actionDanger, busy && { opacity: 0.5 }]}>
-              <T style={[st.actionText, status === "annulée" && { color: "#8A2F1F" }]}>{status === "annulée" ? "Annuler" : `Passer à « ${status} »`}</T>
-            </Pressable>
-          ))}
+          {(() => {
+            const button = (status: string) => (
+              <Pressable key={status} disabled={busy} onPress={() => onStatusChange?.(order.code, status)}
+                style={[st.actionBtn, status === "annulée" && st.actionDanger, busy && { opacity: 0.5 }]}>
+                <T style={[st.actionText, status === "annulée" && { color: "#8A2F1F" }]}>{status === "annulée" ? "Annuler" : `Passer à « ${status} »`}</T>
+              </Pressable>
+            );
+            const forward = next.filter((status) => status !== "annulée");
+            // Avancer + Annuler : sur une même ligne, comme « Modifier / Supprimer ».
+            if (forward.length === 1 && next.includes("annulée")) {
+              return <View style={{ width: "100%" }}><ButtonRow balanced primary={button(forward[0])} secondary={button("annulée")} /></View>;
+            }
+            return next.map(button);
+          })()}
         </View>
       ) : null}
 
@@ -137,10 +148,13 @@ export function OrderGroupCard({ order, mode, onStatusChange, busy }: {
       {mode === "customer" && order.status === "en attente" ? (
         confirmCancel ? (
           <View style={st.actions}>
-            <Pressable disabled={cancel.isPending} onPress={() => cancel.mutate({ code: order.code, sellerId: order.sellerId })} style={[st.actionBtn, st.actionDanger, cancel.isPending && { opacity: 0.5 }]}>
-              <T style={[st.actionText, { color: "#8A2F1F" }]}>{cancel.isPending ? "Annulation…" : "Oui, annuler la commande"}</T>
-            </Pressable>
-            <Pressable onPress={() => setConfirmCancel(false)} style={st.secondary}><T style={st.secondaryText}>Garder</T></Pressable>
+            <View style={{ width: "100%" }}>
+              <ButtonRow balanced
+                primary={<Pressable disabled={cancel.isPending} onPress={() => cancel.mutate({ code: order.code, sellerId: order.sellerId })} style={[st.actionBtn, st.actionDanger, cancel.isPending && { opacity: 0.5 }]}>
+                  <T style={[st.actionText, { color: "#8A2F1F" }]}>{cancel.isPending ? "Annulation…" : "Oui, annuler"}</T>
+                </Pressable>}
+                secondary={<Pressable onPress={() => setConfirmCancel(false)} style={st.secondary}><T style={st.secondaryText}>Garder</T></Pressable>} />
+            </View>
           </View>
         ) : (
           <View style={st.actions}>
@@ -225,10 +239,11 @@ export function ChangePasswordModal({ visible, onClose, onSubmit, busy, error, s
           {mismatch ? <T style={st.error}>Les deux mots de passe ne correspondent pas.</T> : null}
           {error ? <T style={st.error}>{error}</T> : null}
           {success ? <T style={st.success}>Mot de passe modifié.</T> : null}
-          <Pressable disabled={!canSubmit} onPress={() => onSubmit(current, next)} style={[st.primary, !canSubmit && { opacity: 0.5 }]}>
-            {busy ? <ActivityIndicator color="#fff" /> : <T style={st.primaryText}>Enregistrer</T>}
-          </Pressable>
-          <Pressable onPress={close} style={st.secondary}><T style={st.secondaryText}>Fermer</T></Pressable>
+          <ButtonRow
+            primary={<Pressable disabled={!canSubmit} onPress={() => onSubmit(current, next)} style={[st.primary, !canSubmit && { opacity: 0.5 }]}>
+              {busy ? <ActivityIndicator color="#fff" /> : <T style={st.primaryText}>Enregistrer</T>}
+            </Pressable>}
+            secondary={<Pressable onPress={close} style={st.secondary}><T style={st.secondaryText}>Fermer</T></Pressable>} />
         </View>
       </View>
     </Modal>
@@ -266,10 +281,11 @@ function EditProfileForm({ customer, onClose, onSubmit, busy, error }: {
       {field("ADRESSE DE LIVRAISON", address, setAddress, "Votre adresse")}
       {field("VILLE", city, setCity, "Votre ville")}
       {localError || error ? <T style={st.error}>{localError || error}</T> : null}
-      <Pressable disabled={busy} onPress={submit} style={[st.primary, busy && { opacity: 0.5 }]}>
-        {busy ? <ActivityIndicator color="#fff" /> : <T style={st.primaryText}>Enregistrer</T>}
-      </Pressable>
-      <Pressable onPress={onClose} style={st.secondary}><T style={st.secondaryText}>Fermer</T></Pressable>
+      <ButtonRow
+        primary={<Pressable disabled={busy} onPress={submit} style={[st.primary, busy && { opacity: 0.5 }]}>
+          {busy ? <ActivityIndicator color="#fff" /> : <T style={st.primaryText}>Enregistrer</T>}
+        </Pressable>}
+        secondary={<Pressable onPress={onClose} style={st.secondary}><T style={st.secondaryText}>Fermer</T></Pressable>} />
     </View>
   );
 }
@@ -300,10 +316,11 @@ export function DeleteAccountModal({ visible, onClose, onSubmit, busy, error, te
           <T style={st.modalText}>{text ?? "Cette action est définitive : votre profil sera effacé. Vos commandes en cours doivent d’abord être terminées ou annulées."}</T>
           <TextInput value={password} onChangeText={setPassword} placeholder="Votre mot de passe" secureTextEntry autoCapitalize="none" style={st.input} placeholderTextColor="rgba(0,0,0,0.5)" />
           {error ? <T style={st.error}>{error}</T> : null}
-          <Pressable disabled={!password || busy} onPress={() => onSubmit(password)} style={[st.primary, { backgroundColor: "#8A2F1F" }, (!password || busy) && { opacity: 0.5 }]}>
-            {busy ? <ActivityIndicator color="#fff" /> : <T style={st.primaryText}>Supprimer définitivement</T>}
-          </Pressable>
-          <Pressable onPress={close} style={st.secondary}><T style={st.secondaryText}>Annuler</T></Pressable>
+          <ButtonRow
+            primary={<Pressable disabled={!password || busy} onPress={() => onSubmit(password)} style={[st.primary, { backgroundColor: "#8A2F1F" }, (!password || busy) && { opacity: 0.5 }]}>
+              {busy ? <ActivityIndicator color="#fff" /> : <T style={st.primaryText}>Supprimer</T>}
+            </Pressable>}
+            secondary={<Pressable onPress={close} style={st.secondary}><T style={st.secondaryText}>Annuler</T></Pressable>} />
         </View>
       </View>
     </Modal>
@@ -313,43 +330,43 @@ export function DeleteAccountModal({ visible, onClose, onSubmit, busy, error, te
 const st = StyleSheet.create({
   card: { backgroundColor: B.card, borderWidth: 1, borderColor: B.line, padding: 14, marginBottom: 12 },
   row: { flexDirection: "row", alignItems: "flex-start", gap: 10 },
-  code: { fontSize: 15, fontWeight: "800" },
-  meta: { fontSize: 13, color: B.text, lineHeight: 18 },
+  code: { fontSize: fs(15), fontWeight: "800" },
+  meta: { fontSize: fs(13), color: B.text, lineHeight: fs(18) },
   pill: { paddingHorizontal: 11, paddingVertical: 5 },
-  pillText: { fontSize: 12, fontWeight: "800" },
+  pillText: { fontSize: fs(12), fontWeight: "800" },
   customerBox: { backgroundColor: B.bg, padding: 10, marginTop: 10, gap: 2 },
-  customerName: { fontSize: 14, fontWeight: "700" },
+  customerName: { fontSize: fs(14), fontWeight: "700" },
   lines: { marginTop: 10, gap: 5 },
   lineRow: { flexDirection: "row", justifyContent: "space-between", gap: 10 },
-  lineName: { fontSize: 13, flexShrink: 1 },
+  lineName: { fontSize: fs(13), flexShrink: 1 },
   totalRow: { borderTopWidth: 1, borderTopColor: B.line, paddingTop: 7, marginTop: 3 },
-  total: { fontSize: 14, fontWeight: "800" },
+  total: { fontSize: fs(14), fontWeight: "800" },
   actions: { flexDirection: "row", flexWrap: "wrap", gap: 8, marginTop: 12 },
   actionBtn: { backgroundColor: B.gold, paddingHorizontal: 12, paddingVertical: 9 },
   actionDanger: { backgroundColor: B.goldSoft, borderWidth: 1, borderColor: B.gold },
-  actionText: { color: B.text, fontSize: 13, fontWeight: "700" },
+  actionText: { color: B.text, fontSize: fs(13), fontWeight: "700" },
   historyToggle: { flexDirection: "row", alignItems: "center", gap: 2, marginTop: 10 },
   timeline: { marginTop: 6, gap: 6, paddingLeft: 4 },
   timelineRow: { flexDirection: "row", alignItems: "center", gap: 8 },
   dot: { width: 8, height: 8, backgroundColor: B.line },
-  timelineText: { fontSize: 13, color: B.text },
+  timelineText: { fontSize: fs(13), color: B.text },
   backdrop: { flex: 1, backgroundColor: "rgba(41,39,34,0.55)", alignItems: "center", justifyContent: "center", padding: 22 },
   modal: { width: "100%", maxWidth: 420, backgroundColor: B.card, padding: 22, gap: 10 },
   modalIcon: { width: 52, height: 52, backgroundColor: B.goldSoft, alignItems: "center", justifyContent: "center", alignSelf: "center" },
-  modalTitle: { fontSize: 19, fontWeight: "800", textAlign: "center" },
-  modalText: { fontSize: 14, color: B.text, textAlign: "center", lineHeight: 20 },
+  modalTitle: { fontSize: fs(19), fontWeight: "800", textAlign: "center" },
+  modalText: { fontSize: fs(14), color: B.text, textAlign: "center", lineHeight: fs(20) },
   credBox: { backgroundColor: B.bg, padding: 14, marginTop: 4 },
-  credLabel: { fontSize: 11, fontWeight: "800", color: B.text, letterSpacing: 0.6 },
-  credValue: { fontSize: 20, fontWeight: "800", marginTop: 3 },
-  credValueSmall: { fontSize: 15, fontWeight: "700", marginTop: 3 },
+  credLabel: { fontSize: fs(11), fontWeight: "800", color: B.text, letterSpacing: 0.6 },
+  credValue: { fontSize: fs(20), fontWeight: "800", marginTop: 3 },
+  credValueSmall: { fontSize: fs(15), fontWeight: "700", marginTop: 3 },
   mono: { letterSpacing: 2 },
   warning: { flexDirection: "row", gap: 8, backgroundColor: B.goldSoft, padding: 11, alignItems: "flex-start" },
-  warningText: { flex: 1, fontSize: 13, color: B.text, lineHeight: 18 },
+  warningText: { flex: 1, fontSize: fs(13), color: B.text, lineHeight: fs(18) },
   primary: { backgroundColor: B.gold, paddingVertical: 14, alignItems: "center", marginTop: 4 },
-  primaryText: { color: B.text, fontWeight: "800", fontSize: 15 },
-  secondary: { paddingVertical: 10, alignItems: "center" },
+  primaryText: { color: B.text, fontWeight: "800", fontSize: fs(15) },
+  secondary: { paddingVertical: 14, alignItems: "center", justifyContent: "center", marginTop: 4, borderWidth: 1, borderColor: B.gold },
   secondaryText: { color: B.text, fontWeight: "700" },
-  input: { borderWidth: 1, borderColor: B.line, backgroundColor: "#fff", paddingHorizontal: 13, paddingVertical: 12, fontSize: 15, color: B.text },
-  error: { color: "#8A2F1F", fontSize: 13 },
-  success: { color: B.text, fontSize: 13, fontWeight: "700" },
+  input: { borderWidth: 1, borderColor: B.line, backgroundColor: "#fff", paddingHorizontal: 13, paddingVertical: 12, fontSize: fs(15), color: B.text },
+  error: { color: "#8A2F1F", fontSize: fs(13) },
+  success: { color: B.text, fontSize: fs(13), fontWeight: "700" },
 });

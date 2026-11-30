@@ -3,7 +3,9 @@ import { Linking, Pressable, View } from "react-native";
 import { B } from "./brand";
 import { Card, Chip, GoldButton, LabeledInput, T, kit } from "./kit";
 import { trpc } from "@/lib/trpc";
+import { ButtonRow } from "./button-row";
 import { getApiBaseUrl } from "@/constants/api";
+import { fs } from "./responsive";
 
 /** Contact affiché dans l'app (exigé par Apple pour les apps avec contenu publié par des utilisateurs). */
 export const CONTACT_EMAIL = "eliyhuwyaacub@hotmail.com";
@@ -14,7 +16,7 @@ export const privacyUrl = () => `${getApiBaseUrl()}/api/privacy`;
 export function PrivacyLink() {
   return (
     <Pressable onPress={() => { void Linking.openURL(privacyUrl()); }} accessibilityRole="link" style={{ paddingVertical: 4 }}>
-      <T style={{ fontSize: 13, fontWeight: "700", textDecorationLine: "underline" }}>Politique de confidentialité</T>
+      <T style={{ fontSize: fs(13), fontWeight: "700", textDecorationLine: "underline" }}>Politique de confidentialité</T>
     </Pressable>
   );
 }
@@ -30,7 +32,7 @@ export const SHOP_RULES = [
 export function RulesBox() {
   return (
     <View style={{ gap: 6 }}>
-      {SHOP_RULES.map((rule) => <T key={rule} style={{ fontSize: 13 }}>• {rule}</T>)}
+      {SHOP_RULES.map((rule) => <T key={rule} style={{ fontSize: fs(13) }}>• {rule}</T>)}
     </View>
   );
 }
@@ -40,7 +42,7 @@ export function ContactCard({ role }: { role: "customer" | "seller" }) {
   return (
     <Card>
       <T style={{ fontWeight: "800", marginBottom: 6 }}>Contact et signalement</T>
-      <T style={{ fontSize: 13, marginBottom: 10 }}>Une question, ou un contenu à signaler ? Écrivez-nous : {CONTACT_EMAIL}</T>
+      <T style={{ fontSize: fs(13), marginBottom: 10 }}>Une question, ou un contenu à signaler ? Écrivez-nous : {CONTACT_EMAIL}</T>
       <GoldButton label="Écrire à l’équipe" icon="mail-outline" small onPress={() => openContact("Ikiashop – contact")} />
       <View style={{ marginTop: 10 }}><PrivacyLink /></View>
       {role === "seller" ? <View style={{ marginTop: 14 }}><T style={{ fontWeight: "800", marginBottom: 6 }}>Règles de la boutique</T><RulesBox /></View> : null}
@@ -73,21 +75,22 @@ export function ReportModal({ visible, productId, onClose }: { visible: boolean;
       <View style={kit.modal}>
         {report.isSuccess ? (
           <>
-            <T style={{ fontSize: 18, fontWeight: "800" }}>Merci pour votre signalement</T>
-            <T style={{ fontSize: 14 }}>Nous allons examiner cet article rapidement. Contact : {CONTACT_EMAIL}</T>
+            <T style={{ fontSize: fs(18), fontWeight: "800" }}>Merci pour votre signalement</T>
+            <T style={{ fontSize: fs(14) }}>Nous allons examiner cet article rapidement. Contact : {CONTACT_EMAIL}</T>
             <GoldButton label="Fermer" onPress={close} />
           </>
         ) : (
           <>
-            <T style={{ fontSize: 18, fontWeight: "800" }}>Signaler cet article</T>
-            <T style={{ fontSize: 14 }}>Pourquoi signalez-vous cet article ?</T>
+            <T style={{ fontSize: fs(18), fontWeight: "800" }}>Signaler cet article</T>
+            <T style={{ fontSize: fs(14) }}>Pourquoi signalez-vous cet article ?</T>
             <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
               {REASONS.map((item) => <Chip key={item.key} label={item.label} on={reason === item.key} onPress={() => setReason(item.key)} />)}
             </View>
             <LabeledInput label="Précisions (facultatif)" value={comment} onChangeText={setComment} multiline maxLength={300} />
             {error || report.error ? <T style={{ fontWeight: "700", color: B.text }}>{error || "Envoi impossible, réessayez dans un instant."}</T> : null}
-            <GoldButton label={report.isPending ? "Envoi…" : "Envoyer le signalement"} icon="flag" onPress={send} disabled={report.isPending} />
-            <GoldButton label="Annuler" onPress={close} outline />
+            <ButtonRow
+              primary={<GoldButton label={report.isPending ? "Envoi…" : "Envoyer"} icon="flag" onPress={send} disabled={report.isPending} />}
+              secondary={<GoldButton label="Annuler" onPress={close} outline />} />
           </>
         )}
       </View>

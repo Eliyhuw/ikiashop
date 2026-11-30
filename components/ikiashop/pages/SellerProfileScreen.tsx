@@ -1,18 +1,18 @@
 import { useEffect, useState } from "react";
-import { Image, ScrollView, View } from "react-native";
+import { View } from "react-native";
+import { MaterialIcons } from "@expo/vector-icons";
 import * as ImagePicker from "expo-image-picker";
 import { ImageManipulator, SaveFormat } from "expo-image-manipulator";
 import { AppFrame, DeleteAccountModal, errorText } from "../shared";
 import type { Screen, SellerProfileData } from "../shared";
 import { B } from "../shared/brand";
-import { Card, Empty, GoldButton, LabeledInput, Loading, PageHeader, T } from "../shared/kit";
+import { Empty, GoldButton, LabeledInput, Loading, T } from "../shared/kit";
+import { Breadcrumb, InfoGrid, MUTED, ProfileAvatar, ProfileCard, ProfileScaffold, ProfileSection, ProfileTitle } from "../shared/profile-ui";
 import { ContactCard } from "../shared/report";
 import { SegmentedTabs } from "../shared/segmented-tabs";
+import { ButtonRow } from "../shared/button-row";
 import { trpc } from "@/lib/trpc";
-
-const Row = ({ label, value }: { label: string; value?: string | number | null }) => value !== null && value !== undefined && String(value).trim() !== "" ? (
-  <View style={{ marginBottom: 8 }}><T style={{ fontSize: 12, fontWeight: "800" }}>{label.toUpperCase()}</T><T>{String(value)}</T></View>
-) : null;
+import { fs } from "../shared/responsive";
 
 /** Profil vendeur : lecture, modification des informations de la boutique, déconnexion. */
 export function SellerProfileScreen({ navigate, onLogout, onUpdated }: { navigate: (screen: Screen) => void; onLogout: () => void; onUpdated: (name: string) => void }) {
@@ -41,6 +41,7 @@ export function SellerProfileScreen({ navigate, onLogout, onUpdated }: { navigat
     if (!Number.isFinite(feeNum) || feeNum < 0) return setFormError("Frais de livraison invalides.");
     save.mutate({ name: name.trim(), phone: phone.trim(), phone1: phone1.trim(), address: address.trim(), detail: detail.trim(), deliveryFee: feeNum });
   };
+  const [logoFailed, setLogoFailed] = useState<string | null>(null); // photo introuvable : on revient à l'initiale
   const initial = (data?.name ?? "V").trim().slice(0, 1).toUpperCase();
 
   // Photo de la boutique : choix dans la galerie, réduction à 800 px (JPEG) puis envoi au serveur (Cloudinary).
@@ -66,29 +67,41 @@ export function SellerProfileScreen({ navigate, onLogout, onUpdated }: { navigat
 
   return (
     <AppFrame>
-      <ScrollView style={{ flex: 1, backgroundColor: B.bg }} contentContainerStyle={{ padding: 18, paddingBottom: 30 }} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
-        <PageHeader eyebrow="Espace vendeur" title="Profil de la boutique" />
+      <ProfileScaffold>
+        <Breadcrumb icon="storefront" label="Espace vendeur" />
+        <ProfileTitle>Profil de la boutique</ProfileTitle>
         <SegmentedTabs items={[{ id: "boutique", label: "Boutique" }, { id: "aide", label: "Aide" }, { id: "compte", label: "Compte" }]} value={tab} onChange={setTab} />
         {tab === "boutique" ? <>
         {profile.isLoading ? <Loading /> : null}
         {profile.error ? <Empty text={errorText(profile.error.message)} /> : null}
         {data && !editing ? <>
-          <Card>
-            <View style={{ flexDirection: "row", alignItems: "center", gap: 14, marginBottom: 14 }}>
-              <View style={{ width: 64, height: 64, backgroundColor: B.gold, alignItems: "center", justifyContent: "center", overflow: "hidden" }}>
-                {data.logoUrl ? <Image source={{ uri: data.logoUrl }} style={{ width: 64, height: 64 }} resizeMode="cover" /> : <T style={{ fontSize: 26, fontWeight: "800" }}>{initial}</T>}
+          <ProfileCard>
+            <View style={{ flexDirection: "row", alignItems: "center", gap: 16 }}>
+              <ProfileAvatar uri={data.logoUrl && logoFailed !== data.logoUrl ? data.logoUrl : null} initial={initial} verified onError={() => setLogoFailed(data.logoUrl ?? null)} />
+              <View style={{ flex: 1 }}>
+                <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
+                  <T numberOfLines={2} style={{ fontSize: fs(26), fontWeight: "800", flexShrink: 1 }}>{data.name ?? "Ma boutique"}</T>
+                  <MaterialIcons name="verified" size={fs(22)} color={B.gold} />
+                </View>
+                {data.username ? <T style={{ fontSize: fs(14), color: MUTED, marginTop: 2 }}>Identifiant : {data.username}</T> : null}
               </View>
-              <View style={{ flex: 1 }}><T style={{ fontSize: 20, fontWeight: "800" }}>{data.name ?? "Ma boutique"}</T>{data.username ? <T style={{ fontSize: 13 }}>Identifiant : {data.username}</T> : null}</View>
             </View>
-            <Row label="Téléphone" value={data.phone} /><Row label="WhatsApp / Telegram" value={data.phone1} /><Row label="Adresse" value={data.address} />
-            <Row label="Frais de livraison" value={data.deliveryFee != null ? `${data.deliveryFee} DHS` : null} /><Row label="Présentation" value={data.detail} />
-          </Card>
+            <InfoGrid cells={[
+              { icon: "phone", label: "Téléphone", value: data.phone },
+              { icon: "whatsapp", community: true, label: "WhatsApp / Telegram", value: data.phone1 },
+              { icon: "place", label: "Adresse", value: data.address },
+              { icon: "local-shipping", label: "Frais de livraison", value: data.deliveryFee != null ? `${data.deliveryFee} DHS` : null },
+            ]} />
+          </ProfileCard>
+          <ProfileSection icon="description" title="Présentation">
+            <T style={{ fontSize: fs(14) }}>{data.detail?.trim() ? data.detail : "Aucune présentation pour le moment."}</T>
+          </ProfileSection>
           {photoError || savePhoto.error ? <T style={{ fontWeight: "700", marginBottom: 8 }}>{photoError || errorText(savePhoto.error!.message)}</T> : null}
-          <GoldButton label={savePhoto.isPending ? "Envoi de la photo…" : "Changer la photo"} icon="photo-camera" onPress={pickPhoto} disabled={savePhoto.isPending} outline />
-          <View style={{ height: 10 }} />
-          <GoldButton label="Modifier le profil" icon="edit" onPress={() => { save.reset(); setFormError(""); setEditing(true); }} />
+          <ButtonRow balanced
+            primary={<GoldButton round label="Modifier le profil" icon="edit" onPress={() => { save.reset(); setFormError(""); setEditing(true); }} />}
+            secondary={<GoldButton round label={savePhoto.isPending ? "Envoi…" : "Changer la photo"} icon="photo-camera" onPress={pickPhoto} disabled={savePhoto.isPending} outline />} />
         </> : null}
-        {data && editing ? <View style={{ gap: 12 }}>
+        {data && editing ? <ProfileCard><View style={{ gap: 12 }}>
           <LabeledInput label="Nom de la boutique *" value={name} onChangeText={setName} />
           <LabeledInput label="Téléphone *" value={phone} onChangeText={setPhone} keyboardType="phone-pad" />
           <LabeledInput label="WhatsApp / Telegram" value={phone1} onChangeText={setPhone1} keyboardType="phone-pad" />
@@ -96,22 +109,23 @@ export function SellerProfileScreen({ navigate, onLogout, onUpdated }: { navigat
           <LabeledInput label="Frais de livraison (DHS)" value={fee} onChangeText={setFee} keyboardType="numeric" />
           <LabeledInput label="Présentation de la boutique" value={detail} onChangeText={setDetail} multiline />
           {formError || save.error ? <T style={{ fontWeight: "700" }}>{formError || errorText(save.error!.message)}</T> : null}
-          <GoldButton label={save.isPending ? "Enregistrement…" : "Enregistrer"} icon="check" onPress={submit} disabled={save.isPending} />
-          <GoldButton label="Annuler" onPress={() => setEditing(false)} outline />
-        </View> : null}
+          <ButtonRow
+            primary={<GoldButton round label={save.isPending ? "Enregistrement…" : "Enregistrer"} icon="check" onPress={submit} disabled={save.isPending} />}
+            secondary={<GoldButton round label="Annuler" onPress={() => setEditing(false)} outline />} />
+        </View></ProfileCard> : null}
         </> : null}
         {tab === "aide" ? <ContactCard role="seller" /> : null}
         {tab === "compte" ? <>
-          <GoldButton label="Se déconnecter" icon="logout" onPress={onLogout} outline />
-          <View style={{ height: 10 }} />
-          <GoldButton label="Supprimer mon compte" icon="delete-outline" onPress={() => { deleteAccount.reset(); setDeleteOpen(true); }} outline />
-          <T style={{ fontSize: 12, marginTop: 8 }}>La suppression est définitive. Vos articles sont retirés du catalogue.</T>
+          <ButtonRow balanced
+            primary={<GoldButton round label="Se déconnecter" icon="logout" onPress={onLogout} />}
+            secondary={<GoldButton round label="Supprimer mon compte" icon="delete-outline" onPress={() => { deleteAccount.reset(); setDeleteOpen(true); }} outline />} />
+          <T style={{ fontSize: fs(12), marginTop: 8 }}>La suppression est définitive. Vos articles sont retirés du catalogue.</T>
         </> : null}
         <DeleteAccountModal visible={deleteOpen} onClose={() => setDeleteOpen(false)} busy={deleteAccount.isPending}
           text="Cette action est définitive : votre compte vendeur est supprimé et vos articles disparaissent du catalogue. Les commandes déjà passées restent dans l’historique des clients, sans vos informations personnelles. Vos commandes en cours doivent d’abord être terminées."
           error={deleteAccount.error ? errorText(deleteAccount.error.message) : undefined}
           onSubmit={(password) => deleteAccount.mutate({ password })} />
-      </ScrollView>
+      </ProfileScaffold>
     </AppFrame>
   );
 }

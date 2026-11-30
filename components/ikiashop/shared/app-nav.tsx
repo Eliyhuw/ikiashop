@@ -3,6 +3,7 @@ import { MaterialIcons } from "@expo/vector-icons";
 import { B } from "./brand";
 import { Pulse } from "./motion";
 import type { IconName, Screen } from "./types";
+import { fs } from "./responsive";
 
 export type NavMode = "guest" | "customer" | "seller";
 type Tab = { key: string; label: string; icon: IconName; screen: Screen };
@@ -77,17 +78,17 @@ const st = StyleSheet.create({
   bar: { flexDirection: "row", backgroundColor: B.card, borderTopWidth: 1, borderTopColor: B.line, paddingHorizontal: 10, paddingTop: 6, paddingBottom: 8, gap: 6 },
   item: { flex: 1, minHeight: 48, backgroundColor: B.navy, alignItems: "center", justifyContent: "center", gap: 1, paddingVertical: 4 },
   itemOn: { backgroundColor: B.navyHover },
-  label: { fontFamily: B.font, fontSize: 11, color: B.onNavy, fontWeight: "500" },
+  label: { fontFamily: B.font, fontSize: fs(11), color: B.onNavy, fontWeight: "500" },
   labelOn: { fontWeight: "800", color: B.text },
   badge: { position: "absolute", top: -6, right: -10, minWidth: 18, height: 18, backgroundColor: B.navyHover, alignItems: "center", justifyContent: "center", paddingHorizontal: 4 },
-  badgeText: { fontFamily: B.font, color: B.text, fontSize: 11, fontWeight: "800" },
+  badgeText: { fontFamily: B.font, color: B.text, fontSize: fs(11), fontWeight: "800" },
   banner: { backgroundColor: B.bg, paddingHorizontal: 12, paddingTop: 8, paddingBottom: 6, gap: 8, borderTopWidth: 1, borderTopColor: B.line },
-  bannerTitle: { fontFamily: B.font, fontSize: 14, fontWeight: "700", color: B.text },
+  bannerTitle: { fontFamily: B.font, fontSize: fs(14), fontWeight: "700", color: B.text },
   bannerRow: { flexDirection: "row", gap: 8 },
   btn: { backgroundColor: B.navy, minHeight: 42, alignItems: "center", justifyContent: "center", paddingHorizontal: 12 },
   btnHover: { backgroundColor: B.navyHover },
   btnWide: { flex: 1 },
   btnIcon: { width: 46 },
-  btnText: { fontFamily: B.font, fontSize: 13, fontWeight: "700", color: B.onNavy },
+  btnText: { fontFamily: B.font, fontSize: fs(13), fontWeight: "700", color: B.onNavy },
   btnTextHover: { color: B.text },
 });
